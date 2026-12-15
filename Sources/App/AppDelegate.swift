@@ -11,9 +11,15 @@ enum Prefs {
     static let keepDisplayOn = "keepDisplayOn"
     static let batteryThreshold = "batteryThreshold"
     static let settingsShownOnce = "settingsShownOnce"
+    static let lockOnLidClose = "lockOnLidClose"
+    static let notifyOnStop = "notifyOnStop"
+    static let showTimeLeft = "showTimeLeft"
 
     static func register() {
-        UserDefaults.standard.register(defaults: [lidClosed: false, keepDisplayOn: true, batteryThreshold: 20])
+        UserDefaults.standard.register(defaults: [
+            lidClosed: false, keepDisplayOn: true, batteryThreshold: 20,
+            lockOnLidClose: true, notifyOnStop: true, showTimeLeft: true,
+        ])
     }
 }
 
@@ -24,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Prefs.register()
+        Notifier.shared.setUp()
         let awake = AwakeController.shared
         awake.showSettings = { [weak self] in self?.settings.show() }
         statusItem = StatusItemController(awake: awake)
@@ -55,6 +62,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 ///   espresso://on                 keep awake until turned off
 ///   espresso://on?for=90m         or for=4h
 ///   espresso://on?until=23:30
+///   espresso://on?while=rsync     until every process with that name (or that pid) exits
+///   espresso://on?quiet=10        until the network is quiet for 10 minutes
 ///   espresso://on?lid=1           also with the lid closed (lid=0 turns that off)
 ///   espresso://off
 ///   espresso://toggle
@@ -68,7 +77,15 @@ enum URLCommand {
         switch url.host {
         case "on":
             if let lid = value("lid") { awake.setLidClosedWanted(lid == "1" || lid == "true") }
-            if let text = value("for"), let seconds = parseDuration(text) {
+            if let text = value("while") {
+                if let condition = EndCondition.processes(matching: text) {
+                    awake.start(until: nil, condition: condition)
+                } else {
+                    Log.app.notice("link: no process matches \(text, privacy: .public)")
+                }
+            } else if let text = value("quiet"), let minutes = Int(text), minutes > 0 {
+                awake.start(until: nil, condition: .networkQuiet(minutes: minutes))
+            } else if let text = value("for"), let seconds = parseDuration(text) {
                 awake.start(until: Date().addingTimeInterval(seconds))
             } else if let text = value("until"), let date = nextTime(text) {
                 awake.start(until: date)

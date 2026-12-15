@@ -13,6 +13,10 @@ final class AwakeController: ObservableObject {
 
     @Published private(set) var isActive = false
     @Published private(set) var endsAt: Date?
+    /// Ends the session when a process exits or the network goes quiet, besides the timer.
+    @Published private(set) var endCondition: EndCondition?
+    /// The end condition's live state for the menu (network rate, processes left).
+    @Published private(set) var conditionDetail: String?
     /// The helper confirmed that system sleep is disabled for this session.
     @Published private(set) var lidActive = false
     @Published private(set) var lidStarting = false
@@ -28,6 +32,10 @@ final class AwakeController: ObservableObject {
     private var lastRenew = Date.distantPast
     private var lastRetry = Date()
     private var thermalObserver: NSObjectProtocol?
+    private var screensObserver: NSObjectProtocol?
+    private var watcher: EndConditionWatcher?
+    /// The screen was locked for this lid closing; reset when the lid opens.
+    private var lockedForLidClosing = false
 
     private init() {
         helper.onConnectionLost = { [weak self] in
@@ -39,6 +47,11 @@ final class AwakeController: ObservableObject {
         thermalObserver = NotificationCenter.default.addObserver(
             forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.tick() }
+        }
+        // Closing the lid puts the displays to sleep: lock straight away instead of on the next tick.
+        screensObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.lockIfLidClosed() }
         }
     }
 
@@ -52,8 +65,16 @@ final class AwakeController: ObservableObject {
     var statusLine: String {
         guard isActive else { return "Off: the Mac sleeps as usual" }
         let what = lidActive ? "Awake, also with the lid closed" : (lidStarting ? "Awake (starting lid-closed mode…)" : "Awake")
+        if let endCondition { return "\(what), \(endCondition.summary)" }
         guard let endsAt else { return "\(what), until turned off" }
         return "\(what), until \(Self.format(endsAt))"
+    }
+
+    /// Time left for the menu bar, as h:mm, or nil without a timer.
+    func timeLeft(now: Date = Date()) -> String? {
+        guard isActive, let endsAt else { return nil }
+        let minutes = max(0, Int((endsAt.timeIntervalSince(now) / 60).rounded(.up)))
+        return String(format: "%d:%02d", minutes / 60, minutes % 60)
     }
 
     // MARK: Sessions
@@ -62,14 +83,19 @@ final class AwakeController: ObservableObject {
         if isActive { stop() } else { start(until: nil) }
     }
 
-    func start(until end: Date?) {
+    func start(until end: Date?, condition: EndCondition? = nil) {
         notice = nil
         lastRetry = Date()
         if !isActive { createAssertions() }
         isActive = true
         endsAt = end
+        endCondition = condition
+        watcher = condition.map(EndConditionWatcher.init)
+        conditionDetail = nil
         startTicking()
-        Log.app.notice("awake on, until \(end.map(Self.format) ?? "turned off", privacy: .public)")
+        Notifier.shared.requestPermissionIfNeeded()
+        let until = condition?.summary ?? "until " + (end.map(Self.format) ?? "turned off")
+        Log.app.notice("awake on, \(until, privacy: .public)")
         applyLidMode()
     }
 
@@ -79,6 +105,10 @@ final class AwakeController: ObservableObject {
         releaseAssertions()
         isActive = false
         endsAt = nil
+        endCondition = nil
+        watcher = nil
+        conditionDetail = nil
+        lockedForLidClosing = false
         ticker?.invalidate()
         ticker = nil
         if lidActive || lidStarting { disableLid() }
@@ -86,6 +116,7 @@ final class AwakeController: ObservableObject {
         if let reason {
             notice = "Stopped at \(Self.format(Date())): \(reason)."
             Log.app.notice("awake off: \(reason, privacy: .public)")
+            Notifier.shared.sessionEnded(reason: reason)
         } else {
             notice = nil
             Log.app.notice("awake off")
@@ -177,6 +208,10 @@ final class AwakeController: ObservableObject {
     private func tick() {
         guard isActive else { return }
         if let endsAt, Date() >= endsAt { return stop(reason: "the timer ended") }
+        if let watcher {
+            if let reason = watcher.check() { return stop(reason: reason) }
+            if conditionDetail != watcher.detail { conditionDetail = watcher.detail }
+        }
         guard lidActive else {
             // Wanted but not running (the helper was unreachable or restarting): try again every 30 seconds.
             if lidClosedWanted, !lidStarting, helper.isEnabled, Date().timeIntervalSince(lastRetry) >= 30 {
@@ -189,6 +224,7 @@ final class AwakeController: ObservableObject {
         if let reason = PowerState.cutoffReason(deadline: nil, minimumBattery: batteryThreshold) {
             return stop(reason: reason)
         }
+        lockIfLidClosed()
         if Date().timeIntervalSince(lastRenew) >= EspressoIDs.renewSeconds {
             lastRenew = Date()
             helper.renew { [weak self] ok in
@@ -204,6 +240,21 @@ final class AwakeController: ObservableObject {
                 }
             }
         }
+    }
+
+    // MARK: Screen lock
+
+    /// In lid-closed mode, lock the screen once each time the lid closes with no display left on.
+    private func lockIfLidClosed() {
+        guard PowerState.lidClosed else {
+            lockedForLidClosing = false
+            return
+        }
+        guard lidActive, !lockedForLidClosing, UserDefaults.standard.bool(forKey: Prefs.lockOnLidClose),
+              ScreenLock.noDisplayAwake else { return }
+        lockedForLidClosing = true
+        let locked = ScreenLock.lock()
+        Log.app.notice("lid closed: screen \(locked ? "locked" : "could not be locked", privacy: .public)")
     }
 
     // MARK: Assertions

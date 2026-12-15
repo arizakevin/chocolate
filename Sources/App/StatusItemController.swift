@@ -4,9 +4,11 @@ import Combine
 /// The menu bar cup. Click: keep awake until turned off, or turn off. Right-click (or Control-click): the menu.
 @MainActor
 final class StatusItemController: NSObject {
-    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let awake: AwakeController
     private var subscriptions: Set<AnyCancellable> = []
+    /// Moves the countdown on between the session's own changes.
+    private var clock: Timer?
 
     init(awake: AwakeController) {
         self.awake = awake
@@ -15,7 +17,17 @@ final class StatusItemController: NSObject {
             button.target = self
             button.action = #selector(clicked)
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            button.imagePosition = .imageLeading
+            button.font = .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
         }
+        let clock = Timer(timeInterval: 15, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.update() }
+        }
+        RunLoop.main.add(clock, forMode: .common)
+        self.clock = clock
+        NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
+            .sink { [weak self] _ in DispatchQueue.main.async { self?.update() } }
+            .store(in: &subscriptions)
         awake.objectWillChange
             .sink { [weak self] _ in DispatchQueue.main.async { self?.update() } }
             .store(in: &subscriptions)
@@ -23,8 +35,13 @@ final class StatusItemController: NSObject {
     }
 
     private func update() {
-        item.button?.image = CupIcon.image(for: awake.state)
-        item.button?.toolTip = awake.statusLine
+        guard let button = item.button else { return }
+        button.image = CupIcon.image(for: awake.state)
+        button.toolTip = awake.statusLine
+        let left = UserDefaults.standard.bool(forKey: Prefs.showTimeLeft) ? awake.timeLeft() : nil
+        let title = left ?? ""
+        if button.title != title { button.title = title }
+        button.imagePosition = left == nil ? .imageOnly : .imageLeading
     }
 
     @objc private func clicked() {
@@ -50,6 +67,11 @@ final class StatusItemController: NSObject {
         let header = NSMenuItem(title: awake.statusLine, action: nil, keyEquivalent: "")
         header.isEnabled = false
         menu.addItem(header)
+        if let detail = awake.conditionDetail {
+            let item = NSMenuItem(title: detail, action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            menu.addItem(item)
+        }
         if let notice = awake.notice {
             let item = NSMenuItem(title: notice, action: nil, keyEquivalent: "")
             item.isEnabled = false
@@ -71,6 +93,9 @@ final class StatusItemController: NSObject {
             })
         }
         menu.addItem(action("Until a Time…") { [weak self] in self?.askForTime() })
+        menu.addItem(appsMenu())
+        menu.addItem(action("Until a Process Exits…") { [weak self] in self?.askForProcess() })
+        menu.addItem(networkMenu())
         menu.addItem(.separator())
 
         let lid = action("Keep Awake with Lid Closed") { [awake] in awake.setLidClosedWanted(!awake.lidClosedWanted) }
@@ -82,6 +107,70 @@ final class StatusItemController: NSObject {
         menu.addItem(action("Settings…", key: ",") { [awake] in awake.showSettings?() })
         menu.addItem(action("Quit Espresso", key: "q") { NSApp.terminate(nil) })
         return menu
+    }
+
+    private func appsMenu() -> NSMenuItem {
+        let item = NSMenuItem(title: "Until an App Quits", action: nil, keyEquivalent: "")
+        let submenu = NSMenu()
+        let me = ProcessInfo.processInfo.processIdentifier
+        let apps = NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular && $0.processIdentifier != me && !$0.isTerminated }
+            .sorted { ($0.localizedName ?? "").localizedCaseInsensitiveCompare($1.localizedName ?? "") == .orderedAscending }
+        for app in apps {
+            let entry = action(app.localizedName ?? app.bundleIdentifier ?? "App") { [awake] in
+                awake.start(until: nil, condition: .app(app))
+            }
+            if let icon = app.icon?.copy() as? NSImage {
+                icon.size = NSSize(width: 16, height: 16)
+                entry.image = icon
+            }
+            submenu.addItem(entry)
+        }
+        if apps.isEmpty {
+            let none = NSMenuItem(title: "No apps open", action: nil, keyEquivalent: "")
+            none.isEnabled = false
+            submenu.addItem(none)
+        }
+        item.submenu = submenu
+        return item
+    }
+
+    private func networkMenu() -> NSMenuItem {
+        let item = NSMenuItem(title: "Until the Network Is Quiet", action: nil, keyEquivalent: "")
+        item.toolTip = "Ends when uploads and downloads together stay under 50 KB/s for that long, for example after a backup finishes."
+        let submenu = NSMenu()
+        for minutes in [5, 10, 30] {
+            submenu.addItem(action("For \(minutes) Minutes") { [awake] in
+                awake.start(until: nil, condition: .networkQuiet(minutes: minutes))
+            })
+        }
+        item.submenu = submenu
+        return item
+    }
+
+    private func askForProcess() {
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        field.placeholderString = "rsync, ffmpeg or a process ID"
+
+        let alert = NSAlert()
+        alert.messageText = "Keep the Mac awake until a process exits"
+        alert.informativeText = "Type the process name as Activity Monitor shows it, or its PID. If several processes have that name, Espresso waits for all of them."
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Start")
+        alert.addButton(withTitle: "Cancel")
+        alert.window.initialFirstResponder = field
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let text = field.stringValue
+        guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        if let condition = EndCondition.processes(matching: text) {
+            awake.start(until: nil, condition: condition)
+        } else {
+            let missing = NSAlert()
+            missing.messageText = "No running process is called “\(text)”"
+            missing.informativeText = "Check the name in Activity Monitor (Process Name column), or use its PID."
+            missing.runModal()
+        }
     }
 
     private func askForTime() {

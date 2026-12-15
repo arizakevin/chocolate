@@ -1,16 +1,21 @@
 import SwiftUI
 import Combine
 import ServiceManagement
+import UserNotifications
 
 struct SettingsView: View {
     @ObservedObject var awake: AwakeController
     @ObservedObject var helper: HelperClient
     @AppStorage(Prefs.keepDisplayOn) private var keepDisplayOn = true
     @AppStorage(Prefs.batteryThreshold) private var batteryThreshold = 20
+    @AppStorage(Prefs.lockOnLidClose) private var lockOnLidClose = true
+    @AppStorage(Prefs.notifyOnStop) private var notifyOnStop = true
+    @AppStorage(Prefs.showTimeLeft) private var showTimeLeft = true
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
     @State private var sleepDisabled: Bool?
     @State private var working = false
+    @State private var notificationsBlocked = false
     private let poll = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -20,7 +25,19 @@ struct SettingsView: View {
                 if let loginError { Text(loginError).font(.caption).foregroundStyle(.orange) }
                 Toggle("Keep the display on too", isOn: $keepDisplayOn)
                     .onChange(of: keepDisplayOn) { awake.displaySettingChanged() }
-                Text("Click the cup in the menu bar to keep the Mac awake, and again to stop. Right-click it for durations and lid-closed mode.")
+                Toggle("Show the time left in the menu bar", isOn: $showTimeLeft)
+                Toggle("Notify me when Espresso turns off by itself", isOn: $notifyOnStop)
+                    .onChange(of: notifyOnStop) { if notifyOnStop { Notifier.shared.requestPermissionIfNeeded() } }
+                if notifyOnStop && notificationsBlocked {
+                    HStack {
+                        Text("Notifications are turned off for Espresso in System Settings.")
+                            .font(.caption).foregroundStyle(.orange)
+                        Button("Open Notifications") {
+                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!)
+                        }
+                    }
+                }
+                Text("Click the cup in the menu bar to keep the Mac awake, and again to stop. Right-click it for durations, “until an app quits”, “until the network is quiet” and lid-closed mode.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -38,6 +55,12 @@ struct SettingsView: View {
                 Toggle("Keep awake with lid closed", isOn: Binding(
                     get: { awake.lidClosedWanted }, set: { awake.setLidClosedWanted($0) }))
                     .disabled(!helper.isEnabled)
+                Toggle("Lock the screen when the lid closes", isOn: $lockOnLidClose)
+                    .disabled(!ScreenLock.isAvailable)
+                Text(ScreenLock.isAvailable
+                     ? "With sleep turned off, closing the lid only turns the display off, so the Mac stays unlocked. Locking does not stop uploads or other work. Not done with an external display on."
+                     : "This version of macOS does not let Espresso lock the screen.")
+                    .font(.caption).foregroundStyle(.secondary)
                 Stepper("Stop when the battery drops below \(batteryThreshold)%", value: $batteryThreshold, in: 5...50, step: 5)
                     .onChange(of: batteryThreshold) { awake.batteryThresholdChanged() }
                 Text("Lid-closed mode also stops when the Mac gets too hot, when the timer ends, and when Espresso quits or crashes. If it stops by itself while the lid is closed, the Mac goes to sleep.")
@@ -102,6 +125,10 @@ struct SettingsView: View {
         helper.refresh()
         launchAtLogin = SMAppService.mainApp.status == .enabled
         sleepDisabled = PowerState.sleepDisabled()
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            let blocked = settings.authorizationStatus == .denied
+            DispatchQueue.main.async { notificationsBlocked = blocked }
+        }
     }
 
     private func setLaunchAtLogin(_ on: Bool) {

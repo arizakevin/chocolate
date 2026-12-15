@@ -8,8 +8,23 @@ when the MacBook goes in a bag. SwiftUI and AppKit, macOS 14 or later, no depend
 ## Use
 
 - **Click** the cup to keep the Mac awake until you click again.
-- **Right-click** (or Control/Option-click) for the menu: keep awake until turned off, for 1, 4 or 12 hours, or until
-  a time; **Keep Awake with Lid Closed**; Settings; Quit.
+- **Right-click** (or Control/Option-click) for the menu: keep awake until turned off, for 1, 4 or 12 hours, until
+  a time, or until something finishes (below); **Keep Awake with Lid Closed**; Settings; Quit.
+- With a timer, the time left shows next to the cup as h:mm (turn off in Settings).
+- When a session ends by itself, Espresso posts a notification saying why (turn off in Settings).
+
+### Until something finishes
+
+- **Until an App Quits**: pick one of the open apps.
+- **Until a Process Exits…**: a process name as Activity Monitor shows it (for example `rsync`), or a PID. With
+  several processes of that name, Espresso waits for all of them. Processes are matched by PID and start time, so a
+  reused PID does not count.
+- **Until the Network Is Quiet**: ends once uploads and downloads together stay under 50 KB/s for 5, 10 or 30
+  minutes, for example when a photo backup is done. The quiet time counts from the start, so if nothing is moving yet,
+  the session still ends after that long. The menu shows the current rate.
+
+There is no "until the CPU is idle": on a Mac with many cores a busy single-threaded job looks idle, so it would end
+sessions too early. Use the process option for jobs.
 - Icon (same cup in every state, drawn in `CupIcon.swift`): empty cup = off; full cup with steam = awake (no idle
   sleep); full cup with steam and a dot = awake with the lid closed (system sleep off).
 
@@ -37,6 +52,11 @@ Safety: lid-closed mode never leaves the Mac unable to sleep. Sleep comes back o
 - the helper stops, and at every helper start (also at boot): a setting left on from before is cleared after
   30 seconds unless the app asserts it again.
 
+- **Screen lock:** with system sleep off, closing the lid only turns the display off and does not lock the Mac. So in
+  lid-closed mode Espresso locks the screen when the lid closes and no display is left on (not with an external
+  display in use). Work goes on behind the lock screen. Turn it off in Settings → Lock the screen when the lid closes.
+  It uses the same private call as Control-Command-Q (`SACLockScreenImmediate` in `login.framework`).
+
 The app and the helper both check battery, temperature and the timer, so either one alone is enough. When lid-closed
 mode stops by itself while the lid is closed, the helper puts the Mac to sleep (`pmset sleepnow`). Turning it off
 yourself does not.
@@ -57,6 +77,8 @@ For Shortcuts or scripts (`open "espresso://on?for=4h&lid=1"`):
 | `espresso://on` | keep awake until turned off |
 | `espresso://on?for=90m` (or `4h`) | keep awake for that long |
 | `espresso://on?until=23:30` | keep awake until that time (tomorrow if it has passed) |
+| `espresso://on?while=rsync` (or a PID) | keep awake until every process with that name exits |
+| `espresso://on?quiet=10` | keep awake until the network is quiet for 10 minutes |
 | `…&lid=1` / `…&lid=0` | also with the lid closed / not |
 | `espresso://off`, `espresso://toggle` | turn off, toggle |
 

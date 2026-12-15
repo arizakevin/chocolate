@@ -17,10 +17,12 @@
 		A4B75D52835DD3197EF82AE6 /* WindowPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05BAC5959ADBB31EA80E52B8 /* WindowPlacement.swift */; };
 		ACB2B704695C10CB91171E88 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BE0D027C1B262574BED0FB4 /* main.swift */; };
 		BBF57F5F4EA1C8CC07564D47 /* CupIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71146C32129E971226AB613E /* CupIcon.swift */; };
+		C4F925AA7BAD6B0B8DA0891B /* LockAndNotify.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4C127971F86171DF521D80B /* LockAndNotify.swift */; };
 		CD37F82B54EDCE6FBDBA0405 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75294B1011779A07E3945D6E /* AppDelegate.swift */; };
 		E3E653EA0D43BAD1D8AD43C4 /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEAB3A81B167FE2AD7B1E88F /* Shared.swift */; };
 		EB150AA42A85AFE597BE4ABD /* local.espresso.helper.plist in CopyFiles */ = {isa = PBXBuildFile; fileRef = E69A832F2A8A0BEBECEF1C12 /* local.espresso.helper.plist */; };
 		ED14843C253C74FEA1461A4C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95079B1EBD29C54307A2F046 /* SettingsView.swift */; };
+		EE11E6EB76117CEC5F755C6F /* EndConditions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5616627325BDFC43FB7EC93D /* EndConditions.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -62,6 +64,7 @@
 		14A42E535099720E3631AC23 /* StatusItemController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusItemController.swift; sourceTree = "<group>"; };
 		461CB225E36D4B1C93F4EED2 /* Espresso.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Espresso.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4F1FC6190ECE2CE2C1995495 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		5616627325BDFC43FB7EC93D /* EndConditions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EndConditions.swift; sourceTree = "<group>"; };
 		5BE0D027C1B262574BED0FB4 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		71146C32129E971226AB613E /* CupIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CupIcon.swift; sourceTree = "<group>"; };
 		75294B1011779A07E3945D6E /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -69,6 +72,7 @@
 		95079B1EBD29C54307A2F046 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		9E47F891085EC64D63B6CE80 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		AC88DE8651A8C593040670F8 /* AwakeController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwakeController.swift; sourceTree = "<group>"; };
+		B4C127971F86171DF521D80B /* LockAndNotify.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockAndNotify.swift; sourceTree = "<group>"; };
 		D3E89384E582FCF715C02662 /* HelperClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperClient.swift; sourceTree = "<group>"; };
 		E69A832F2A8A0BEBECEF1C12 /* local.espresso.helper.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = local.espresso.helper.plist; sourceTree = "<group>"; };
 		FEAB3A81B167FE2AD7B1E88F /* Shared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared.swift; sourceTree = "<group>"; };
@@ -81,7 +85,9 @@
 				75294B1011779A07E3945D6E /* AppDelegate.swift */,
 				AC88DE8651A8C593040670F8 /* AwakeController.swift */,
 				71146C32129E971226AB613E /* CupIcon.swift */,
+				5616627325BDFC43FB7EC93D /* EndConditions.swift */,
 				D3E89384E582FCF715C02662 /* HelperClient.swift */,
+				B4C127971F86171DF521D80B /* LockAndNotify.swift */,
 				5BE0D027C1B262574BED0FB4 /* main.swift */,
 				95079B1EBD29C54307A2F046 /* SettingsView.swift */,
 				14A42E535099720E3631AC23 /* StatusItemController.swift */,
@@ -250,7 +256,9 @@
 				CD37F82B54EDCE6FBDBA0405 /* AppDelegate.swift in Sources */,
 				2573EC7041B7089F85026A7B /* AwakeController.swift in Sources */,
 				BBF57F5F4EA1C8CC07564D47 /* CupIcon.swift in Sources */,
+				EE11E6EB76117CEC5F755C6F /* EndConditions.swift in Sources */,
 				A1CE10A7C9A2F5E5E6856937 /* HelperClient.swift in Sources */,
+				C4F925AA7BAD6B0B8DA0891B /* LockAndNotify.swift in Sources */,
 				ED14843C253C74FEA1461A4C /* SettingsView.swift in Sources */,
 				A1FF9C5D0A1A0CA098421AFD /* Shared.swift in Sources */,
 				09BE4596DD800703F34D4E44 /* StatusItemController.swift in Sources */,
