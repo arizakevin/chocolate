@@ -4,7 +4,7 @@ import ServiceManagement
 import UserNotifications
 
 enum SettingsTab: Int, CaseIterable {
-    case general, lidClosed, automatic, history
+    case general, lidClosed, automatic, history, about
 
     var title: String {
         switch self {
@@ -12,6 +12,7 @@ enum SettingsTab: Int, CaseIterable {
         case .lidClosed: "Lid Closed"
         case .automatic: "Automatic"
         case .history: "History"
+        case .about: "About"
         }
     }
 
@@ -21,6 +22,7 @@ enum SettingsTab: Int, CaseIterable {
         case .lidClosed: "laptopcomputer"
         case .automatic: "wand.and.stars"
         case .history: "clock.arrow.circlepath"
+        case .about: "info.circle"
         }
     }
 }
@@ -61,6 +63,7 @@ struct SettingsView: View {
             case .lidClosed: lidClosedTab
             case .automatic: automaticTab
             case .history: historyTab
+            case .about: aboutTab
             }
         }
         .formStyle(.grouped)
@@ -91,6 +94,7 @@ struct SettingsView: View {
             Button("Run Setup Again…", action: openSetup)
         }
 
+
         Section("While awake") {
             Toggle("Keep the display on too", isOn: $keepDisplayOn)
                 .onChange(of: keepDisplayOn) { awake.displaySettingChanged() }
@@ -120,6 +124,69 @@ struct SettingsView: View {
         Section {
             Button("Quit Chocolate") { NSApp.terminate(nil) }
         }
+    }
+
+    // MARK: About
+
+    @ViewBuilder private var aboutTab: some View {
+        Section {
+            HStack(spacing: 14) {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 64, height: 64)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Chocolate").font(.title2.weight(.semibold))
+                    Text("Version \(Self.versionText)").foregroundStyle(.secondary)
+                    Text("Made by Kevin Ariza at Chelone Labs. Free and open source.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.vertical, 4)
+            if Updater.shared.isAvailable {
+                Toggle("Check for updates automatically", isOn: Binding(
+                    get: { Updater.shared.automaticallyChecks }, set: { Updater.shared.automaticallyChecks = $0 }))
+                Button("Check for Updates…") { Updater.shared.checkForUpdates() }
+            }
+        }
+
+        Section("Enjoying Chocolate?") {
+            Text("If Chocolate kept your Mac awake through a long upload, a late build or a Claude Code marathon, you can buy me a chocolate. It keeps these little tools free and growing.")
+                .font(.callout)
+            Link(destination: Links.kofi) { Label("Buy Me a Chocolate on Ko-fi", systemImage: "cup.and.saucer.fill") }
+            Link(destination: Links.sponsor) { Label("Sponsor on GitHub", systemImage: "heart") }
+            Link(destination: Links.repo) { Label("Star Chocolate on GitHub", systemImage: "star") }
+            Text("A star is free and helps other Mac users find it.").font(.caption).foregroundStyle(.secondary)
+        }
+
+        Section("Help") {
+            Link(destination: Links.issues) { Label("Report a Problem or Suggest an Idea", systemImage: "exclamationmark.bubble") }
+            Link(destination: Links.website) { Label("Chocolate Website", systemImage: "safari") }
+            Link(destination: Links.details) { Label("Every Option Explained", systemImage: "book") }
+        }
+
+        Section("More from Chelone Labs") {
+            Link(destination: Links.sitekeep) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Sitekeep")
+                    Text("Your bookmarks and web apps, one keystroke away. On the App Store for Mac, iPhone and iPad.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Link(destination: Links.tools) { Label("More Free Mac Tools", systemImage: "square.grid.2x2") }
+        }
+    }
+
+    private enum Links {
+        static let repo = URL(string: "https://github.com/arizakevin/chocolate")!
+        static let issues = URL(string: "https://github.com/arizakevin/chocolate/issues/new")!
+        static let details = URL(string: "https://github.com/arizakevin/chocolate/blob/main/docs/DETAILS.md")!
+        static let website = URL(string: "https://www.chelonelabs.xyz/tools/chocolate")!
+        static let tools = URL(string: "https://www.chelonelabs.xyz/tools")!
+        static let kofi = URL(string: "https://ko-fi.com/kevinariza")!
+        static let sponsor = URL(string: "https://github.com/sponsors/arizakevin")!
+        static let sitekeep = URL(string: "https://sitekeepapp.com")!
+    }
+
+    private static var versionText: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
     }
 
     // MARK: Lid closed

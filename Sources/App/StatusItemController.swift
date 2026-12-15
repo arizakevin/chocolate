@@ -114,6 +114,10 @@ final class StatusItemController: NSObject {
         menu.addItem(.separator())
 
         menu.addItem(action("Settings…", key: ",") { [awake] in awake.openSettings?() })
+        menu.addItem(action("About Chocolate") { [awake] in awake.openAbout?() })
+        if Updater.shared.isAvailable {
+            menu.addItem(action("Check for Updates…", key: "") { Updater.shared.checkForUpdates() })
+        }
         menu.addItem(action("Quit Chocolate", key: "q") { NSApp.terminate(nil) })
         return menu
     }

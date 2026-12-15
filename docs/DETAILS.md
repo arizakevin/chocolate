@@ -112,7 +112,7 @@ yourself does not.
 Note: the helper treats any "sleep disabled" setting it finds at start as stale, also one you set by hand with
 `pmset`.
 
-Security: the helper accepts only connections from code signed as `local.chocolate.app` with an Apple certificate of
+Security: the helper accepts only connections from code signed as `com.chelonelabs.chocolate` with an Apple certificate of
 the same team as the helper itself (`NSXPCConnection.setCodeSigningRequirement`); the app checks the helper the same
 way. An ad-hoc signed build cannot use lid-closed mode.
 
@@ -174,7 +174,7 @@ pmset -g | grep -i sleepdisabled
 Logs (app and helper):
 
 ```bash
-/usr/bin/log show --last 1h --style compact --predicate 'subsystem BEGINSWITH "local.chocolate"'
+/usr/bin/log show --last 1h --style compact --predicate 'subsystem BEGINSWITH "com.chelonelabs.chocolate"'
 ```
 
 ## Build and install
@@ -190,5 +190,5 @@ Spotlight). Each build gets a new build number; when the app finds the helper st
 it to restart so launchd runs the new one.
 
 Layout: `Sources/App` (menu bar app), `Sources/Helper` (daemon), `Sources/Shared` (XPC protocol, code-signing
-requirement, battery/thermal/lid/pmset readers), `Support/LaunchDaemons/local.chocolate.helper.plist` (copied to
+requirement, battery/thermal/lid/pmset readers), `Support/LaunchDaemons/com.chelonelabs.chocolate.helper.plist` (copied to
 `Contents/Library/LaunchDaemons`), `tools/make_icon.swift` (regenerates `Support/AppIcon.icns`).

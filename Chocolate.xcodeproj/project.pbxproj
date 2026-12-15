@@ -8,12 +8,12 @@
 
 /* Begin PBXBuildFile section */
 		06BD6A85077BD3F2117ACCAA /* Automation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A307601AF49C7A21E1C73FBB /* Automation.swift */; };
-		0B65DA2ADACC69D80EBB3953 /* local.chocolate.helper.plist in CopyFiles */ = {isa = PBXBuildFile; fileRef = C5DC48FDB9AF7B99EBE5EDEE /* local.chocolate.helper.plist */; };
 		127F0B74BA8D4BF5D3F8EAD8 /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02CCCB8E34E5FF24F79A5456 /* Shared.swift */; };
 		165CE10EB62D625EEC8803F8 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32DF6085258F3114A0E848B3 /* SettingsView.swift */; };
 		197BCCD3A85334C91B1C8FEB /* HelperClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E9058F45296F3758E8265A5 /* HelperClient.swift */; };
 		20064A45035070A12DFEA2EB /* WindowPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC6226F73C826B69472DEC96 /* WindowPlacement.swift */; };
 		293E093934115EEFD134578E /* ChocolateHelper in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = D8E4ABCBB89E28550DFB3974 /* ChocolateHelper */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		2AEF61A9148546C91102A6D4 /* Updater.swift in Sources */ = {isa = PBXBuildFile; fileRef = B214C34A09512EBEFCDAF1C7 /* Updater.swift */; };
 		30691DCBDEECAF9CEA145C7C /* Intents.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3AF825CC7534854393E38A8 /* Intents.swift */; };
 		56EC5A5A2DAD8F158149B943 /* StatusItemController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73BC2B6A19D267A3543B4E21 /* StatusItemController.swift */; };
 		60816EB1F4EB7665184176FD /* LockAndNotify.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2532845BE66B52B99C3B104 /* LockAndNotify.swift */; };
@@ -24,6 +24,8 @@
 		936950BE13929598AA913265 /* CupIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 689F87241DD0B6EDFBC2EC41 /* CupIcon.swift */; };
 		A59365503E23EB77C9A44A89 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CF6F77AF898E99E902640BF /* AppDelegate.swift */; };
 		CD1276BA567C8C798EE93B49 /* AwakeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08E79203C78258450E001D18 /* AwakeController.swift */; };
+		DB5B7F567BDC77C5D8EDFCDD /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 210AE69F39DE25B11F72ABC4 /* Sparkle */; };
+		DD36FC60EEF99BE6578CBB74 /* com.chelonelabs.chocolate.helper.plist in CopyFiles */ = {isa = PBXBuildFile; fileRef = B21B5EE64371A5F58EC19ECF /* com.chelonelabs.chocolate.helper.plist */; };
 		E9F39D52084E6E320B02A0F6 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00030D2E9F78AB811DB91319 /* main.swift */; };
 		F040F02266166BB71C045CAA /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF16DC6C1AFFD1EC48A4C34F /* main.swift */; };
 		F7F60CE94D743E090FDD7D00 /* EndConditions.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7DC014F89D5DF15891FD1EB /* EndConditions.swift */; };
@@ -57,7 +59,7 @@
 			dstPath = Contents/Library/LaunchDaemons;
 			dstSubfolderSpec = 1;
 			files = (
-				0B65DA2ADACC69D80EBB3953 /* local.chocolate.helper.plist in CopyFiles */,
+				DD36FC60EEF99BE6578CBB74 /* com.chelonelabs.chocolate.helper.plist in CopyFiles */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -76,15 +78,27 @@
 		7E9058F45296F3758E8265A5 /* HelperClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperClient.swift; sourceTree = "<group>"; };
 		8F3769F271A8B77970EAF79E /* Chocolate.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Chocolate.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A307601AF49C7A21E1C73FBB /* Automation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Automation.swift; sourceTree = "<group>"; };
+		B214C34A09512EBEFCDAF1C7 /* Updater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updater.swift; sourceTree = "<group>"; };
+		B21B5EE64371A5F58EC19ECF /* com.chelonelabs.chocolate.helper.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = com.chelonelabs.chocolate.helper.plist; sourceTree = "<group>"; };
 		B2532845BE66B52B99C3B104 /* LockAndNotify.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockAndNotify.swift; sourceTree = "<group>"; };
 		BFB84DF74848A6699B5FAA54 /* chocolate */ = {isa = PBXFileReference; path = chocolate; sourceTree = "<group>"; };
-		C5DC48FDB9AF7B99EBE5EDEE /* local.chocolate.helper.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = local.chocolate.helper.plist; sourceTree = "<group>"; };
 		CF16DC6C1AFFD1EC48A4C34F /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		D8E4ABCBB89E28550DFB3974 /* ChocolateHelper */ = {isa = PBXFileReference; includeInIndex = 0; path = ChocolateHelper; sourceTree = BUILT_PRODUCTS_DIR; };
 		E7DC014F89D5DF15891FD1EB /* EndConditions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EndConditions.swift; sourceTree = "<group>"; };
 		F3AF825CC7534854393E38A8 /* Intents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Intents.swift; sourceTree = "<group>"; };
 		FC6226F73C826B69472DEC96 /* WindowPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowPlacement.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A0BB61A8E646F8D3B8A67BC5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DB5B7F567BDC77C5D8EDFCDD /* Sparkle in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		021A4EAF36B3FFAF9F926360 /* Helper */ = {
@@ -118,6 +132,7 @@
 				32DF6085258F3114A0E848B3 /* SettingsView.swift */,
 				20B464142381414A9069AA51 /* SetupView.swift */,
 				73BC2B6A19D267A3543B4E21 /* StatusItemController.swift */,
+				B214C34A09512EBEFCDAF1C7 /* Updater.swift */,
 				FC6226F73C826B69472DEC96 /* WindowPlacement.swift */,
 			);
 			path = App;
@@ -155,7 +170,7 @@
 		72E0A3BA6955F05D663B6121 /* LaunchDaemons */ = {
 			isa = PBXGroup;
 			children = (
-				C5DC48FDB9AF7B99EBE5EDEE /* local.chocolate.helper.plist */,
+				B21B5EE64371A5F58EC19ECF /* com.chelonelabs.chocolate.helper.plist */,
 			);
 			path = LaunchDaemons;
 			sourceTree = "<group>";
@@ -196,6 +211,7 @@
 				A4CD4D23FA8A5C5408A1716B /* Sources */,
 				3DB3C46D6DABBACC37955251 /* Resources */,
 				551B3E0CDA2DE194C853822E /* CopyFiles */,
+				A0BB61A8E646F8D3B8A67BC5 /* Frameworks */,
 				3349B52A274F49613AE78DF5 /* Embed Dependencies */,
 			);
 			buildRules = (
@@ -205,6 +221,7 @@
 			);
 			name = Chocolate;
 			packageProductDependencies = (
+				210AE69F39DE25B11F72ABC4 /* Sparkle */,
 			);
 			productName = Chocolate;
 			productReference = 8F3769F271A8B77970EAF79E /* Chocolate.app */;
@@ -238,6 +255,9 @@
 			);
 			mainGroup = FB8C3F1A4F615C7B38136B86;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				152F197BB597C5CA9968AC89 /* XCRemoteSwiftPackageReference "Sparkle" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 6289925F84CC7343CCDCDBA7 /* Products */;
 			projectDirPath = "";
@@ -287,6 +307,7 @@
 				92920227CFA569A307B41165 /* SetupView.swift in Sources */,
 				6DFC7CADDC5F44ECACCD255B /* Shared.swift in Sources */,
 				56EC5A5A2DAD8F158149B943 /* StatusItemController.swift in Sources */,
+				2AEF61A9148546C91102A6D4 /* Updater.swift in Sources */,
 				20064A45035070A12DFEA2EB /* WindowPlacement.swift in Sources */,
 				E9F39D52084E6E320B02A0F6 /* main.swift in Sources */,
 			);
@@ -366,6 +387,7 @@
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
+				SPARKLE_PUBLIC_KEY = "";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
@@ -382,7 +404,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.chocolate.helper;
+				PRODUCT_BUNDLE_IDENTIFIER = com.chelonelabs.chocolate.helper;
 				PRODUCT_NAME = ChocolateHelper;
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
@@ -399,7 +421,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.chocolate.helper;
+				PRODUCT_BUNDLE_IDENTIFIER = com.chelonelabs.chocolate.helper;
 				PRODUCT_NAME = ChocolateHelper;
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
@@ -417,7 +439,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.chocolate.app;
+				PRODUCT_BUNDLE_IDENTIFIER = com.chelonelabs.chocolate;
 				PRODUCT_NAME = Chocolate;
 				SDKROOT = macosx;
 			};
@@ -434,7 +456,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.chocolate.app;
+				PRODUCT_BUNDLE_IDENTIFIER = com.chelonelabs.chocolate;
 				PRODUCT_NAME = Chocolate;
 				SDKROOT = macosx;
 			};
@@ -496,6 +518,7 @@
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
+				SPARKLE_PUBLIC_KEY = "";
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
@@ -533,6 +556,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		152F197BB597C5CA9968AC89 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.6.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		210AE69F39DE25B11F72ABC4 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 152F197BB597C5CA9968AC89 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 48DB01A92D46732BD1AC2AC1 /* Project object */;
 }

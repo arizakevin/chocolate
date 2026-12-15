@@ -25,6 +25,18 @@ enum Prefs {
     /// The running manual session, for resuming it after a restart: ["until": seconds since 1970] or ["quiet": minutes].
     static let savedSession = "savedSession"
 
+    /// Settings from before the bundle ID changed to com.chelonelabs.chocolate are copied over once.
+    static func migrateLegacyDomain() {
+        let defaults = UserDefaults.standard
+        let marker = "migratedFromLegacyID"
+        guard !defaults.bool(forKey: marker) else { return }
+        if let old = defaults.persistentDomain(forName: ChocolateIDs.legacyApp) {
+            for (key, value) in old where defaults.object(forKey: key) == nil { defaults.set(value, forKey: key) }
+            Log.app.notice("carried over \(old.count) settings from the previous bundle ID")
+        }
+        defaults.set(true, forKey: marker)
+    }
+
     static func register() {
         UserDefaults.standard.register(defaults: [
             lidClosed: false, keepDisplayOn: true, batteryThreshold: 20,
@@ -41,16 +53,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var setup = SetupWindowController(awake: AwakeController.shared)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Prefs.migrateLegacyDomain()
         Prefs.register()
         Notifier.shared.setUp()
         let awake = AwakeController.shared
         awake.showSettings = { [weak self] in self?.settings.show(tab: .lidClosed) }
         awake.openSettings = { [weak self] in self?.settings.show() }
+        awake.openAbout = { [weak self] in self?.settings.show(tab: .about) }
         statusItem = StatusItemController(awake: awake)
         setup.statusItemVisible = { [weak self] in self?.statusItem?.isVisible ?? false }
         settings.openSetup = { [weak self] in self?.runSetup() }
         awake.helper.refresh()
         awake.resumeSavedSession()
+        Updater.shared.start()
         Log.app.notice("launched, helper status \(awake.helper.statusName, privacy: .public)")
         // The first launch shows setup once (also a way to find the icon when it hides behind the notch).
         if !SetupModel.isCompleted { setup.show() }
@@ -91,6 +106,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 ///   chocolate://toggle
 enum URLCommand {
     @MainActor
+    private static func confirmLidClosedFromLink() -> Bool {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "Keep the Mac awake with the lid closed?"
+        alert.informativeText = "A link or the chocolate command asked Chocolate to turn on lid-closed mode. "
+            + "It stays on until you turn it off in the menu. Allow it only if you started this yourself."
+        alert.addButton(withTitle: "Allow")
+        alert.addButton(withTitle: "Don't Allow")
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    @MainActor
     static func handle(_ url: URL, awake: AwakeController) {
         guard url.scheme == "chocolate" else { return }
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
@@ -98,7 +125,12 @@ enum URLCommand {
         Log.app.notice("link: \(url.host ?? "", privacy: .public)")
         switch url.host {
         case "on":
-            if let lid = value("lid") { awake.setLidClosedWanted(lid == "1" || lid == "true") }
+            if let lid = value("lid") {
+                let wanted = lid == "1" || lid == "true"
+                // Any app or web page can open a chocolate:// link, so turning lid-closed mode on from a link needs
+                // your OK once; after that it stays on until you turn it off. Turning it off never asks.
+                if !wanted || awake.lidClosedWanted || confirmLidClosedFromLink() { awake.setLidClosedWanted(wanted) }
+            }
             if let text = value("while") {
                 if let condition = EndCondition.processes(matching: text, label: value("label")) {
                     awake.start(until: nil, condition: condition)

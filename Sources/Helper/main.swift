@@ -11,7 +11,7 @@ import os
 let log = Logger(subsystem: ChocolateIDs.helper, category: "helper")
 
 final class Helper: NSObject, NSXPCListenerDelegate, ChocolateHelperProtocol {
-    private let queue = DispatchQueue(label: "local.chocolate.helper.state")
+    private let queue = DispatchQueue(label: "com.chelonelabs.chocolate.helper.state")
     private let requirement = CodeSigning.requirement(forPeer: ChocolateIDs.app)
 
     // State, only touched on `queue`.

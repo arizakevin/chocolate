@@ -5,10 +5,12 @@ import Security
 
 /// Names shared by the app and the helper.
 enum ChocolateIDs {
-    static let app = "local.chocolate.app"
-    static let helper = "local.chocolate.helper"
-    static let machService = "local.chocolate.helper"
-    static let helperPlist = "local.chocolate.helper.plist"
+    static let app = "com.chelonelabs.chocolate"
+    static let helper = "com.chelonelabs.chocolate.helper"
+    static let machService = "com.chelonelabs.chocolate.helper"
+    static let helperPlist = "com.chelonelabs.chocolate.helper.plist"
+    /// The IDs before the public release (2026-12), when this was a private build. Read once to carry settings over.
+    static let legacyApp = "local.chocolate.app"
     /// How long the helper keeps sleep disabled without hearing from the app.
     static let leaseSeconds: TimeInterval = 90
     /// How often the app renews it.
@@ -53,11 +55,29 @@ enum CodeSigning {
         return dict[kSecCodeInfoTeamIdentifier as String] as? String
     }
 
+    /// The extra clauses that only a Developer ID certificate satisfies (Apple's documented marker fields).
+    private static let developerIDClauses =
+        "certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists"
+
+    /// Whether this process is signed with a Developer ID certificate (a public release), not a development one.
+    static func isDeveloperIDSigned() -> Bool {
+        var code: SecCode?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let code else { return false }
+        var requirement: SecRequirement?
+        guard SecRequirementCreateWithString("anchor apple generic and \(developerIDClauses)" as CFString, [],
+                                             &requirement) == errSecSuccess, let requirement else { return false }
+        return SecCodeCheckValidity(code, [], requirement) == errSecSuccess
+    }
+
     /// A code-signing requirement for the peer: the given identifier, an Apple-issued certificate, and the same
-    /// team as this process. Nil when this process has no team (ad-hoc build): then nothing is trusted.
+    /// team as this process. A Developer ID build (a public release) also requires a Developer ID peer, so a
+    /// debuggable development build can't stand in for it. Nil when this process has no team (ad-hoc build):
+    /// then nothing is trusted.
     static func requirement(forPeer identifier: String) -> String? {
         guard let team = ownTeamID(), !team.isEmpty else { return nil }
-        return "identifier \"\(identifier)\" and anchor apple generic and certificate leaf[subject.OU] = \"\(team)\""
+        var text = "identifier \"\(identifier)\" and anchor apple generic and certificate leaf[subject.OU] = \"\(team)\""
+        if isDeveloperIDSigned() { text += " and \(developerIDClauses)" }
+        return text
     }
 }
 

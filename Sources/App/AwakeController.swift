@@ -31,6 +31,8 @@ final class AwakeController: ObservableObject {
     var showSettings: (() -> Void)?
     /// Opens Settings from the menu.
     var openSettings: (() -> Void)?
+    /// Opens Settings › About from the menu.
+    var openAbout: (() -> Void)?
 
     private var assertions: [IOPMAssertionID] = []
     private var ticker: Timer?

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.chelonelabs.chocolate.helper</string>
+  <key>BundleProgram</key><string>Contents/MacOS/ChocolateHelper</string>
+  <key>AssociatedBundleIdentifiers</key><array><string>com.chelonelabs.chocolate</string></array>
+  <!-- launchd runs the helper only when it is signed by Chelone Labs' team as this exact helper, so a replaced
+       binary inside the (user-writable) app bundle can't run as root. Release and install.sh builds both qualify. -->
+  <key>SpawnConstraint</key>
+  <dict>
+    <key>team-identifier</key><string>S6L7V2TJK3</string>
+    <key>signing-identifier</key><string>com.chelonelabs.chocolate.helper</string>
+  </dict>
+  <key>MachServices</key><dict><key>com.chelonelabs.chocolate.helper</key><true/></dict>
+  <!-- Runs at boot too, so a "sleep disabled" setting left behind by a crash or power loss gets cleared. -->
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+</dict>
+</plist>

@@ -24,7 +24,7 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>local.chocolate.app</string>
+			<string>com.chelonelabs.chocolate</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>chocolate</string>
@@ -39,5 +39,13 @@
 	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string>Keeps the Mac awake.</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://github.com/arizakevin/chocolate/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>$(SPARKLE_PUBLIC_KEY)</string>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
 </dict>
 </plist>

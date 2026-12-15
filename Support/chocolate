@@ -91,7 +91,7 @@ case "$cmd" in
   toggle) send toggle ;;
   status)
     if pgrep -xq Chocolate; then
-      defaults read local.chocolate.app currentStatus 2>/dev/null || echo "Chocolate is running"
+      defaults read com.chelonelabs.chocolate currentStatus 2>/dev/null || echo "Chocolate is running"
     else
       echo "Chocolate is not running"
     fi

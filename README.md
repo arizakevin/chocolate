@@ -8,8 +8,14 @@ Free and open source, for macOS 14 or later. No accounts and no analytics. [See 
 
 ## Install
 
+With [Homebrew](https://brew.sh): `brew install --cask arizakevin/tap/chocolate` (also adds the `chocolate` command).
+
+Or by hand:
+
 1. Download [Chocolate.zip](https://github.com/arizakevin/chocolate/releases/latest/download/Chocolate.zip) and unzip it.
 2. Move Chocolate to your Applications folder and open it.
+
+It's signed and notarized, so macOS opens it without warnings, and it updates itself (Settings › General › Updates). Requires macOS 14 or later.
 
 ## Use
 
@@ -33,7 +39,7 @@ You need Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen). Lid-closed
 ./install.sh
 ```
 
-This replaces the copy in Applications and starts it.
+This replaces the copy in Applications and starts it. Your own builds don't check for updates. Publishing a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 [Every option, the Claude Code setup and how lid-closed mode stays safe](docs/DETAILS.md)
 

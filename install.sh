@@ -28,7 +28,7 @@ PRODUCTS=$(xcodebuild "${ARGS[@]}" -showBuildSettings 2>/dev/null | awk '/ BUILT
 BUILT="$PRODUCTS/Chocolate.app"
 
 # Quitting turns lid-closed mode off (the helper also clears it when the app's connection closes).
-osascript -e 'tell application id "local.chocolate.app" to quit' >/dev/null 2>&1 || true
+for id in com.chelonelabs.chocolate local.chocolate.app; do osascript -e "tell application id \"$id\" to quit" >/dev/null 2>&1 || true; done
 for _ in {1..20}; do pgrep -x Chocolate >/dev/null || break; sleep 0.3; done
 pkill -x Chocolate 2>/dev/null || true
 rm -rf /Applications/Chocolate.app
