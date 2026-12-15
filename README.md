@@ -10,7 +10,8 @@ when the MacBook goes in a bag. SwiftUI and AppKit, macOS 14 or later, no depend
 - **Click** the cup to keep the Mac awake until you click again.
 - **Right-click** (or Control/Option-click) for the menu: keep awake until turned off, for 1, 4 or 12 hours, or until
   a time; **Keep Awake with Lid Closed**; Settings; Quit.
-- Icon: outline cup = off, filled cup = awake (no idle sleep), steaming cup = awake with the lid closed (system sleep off).
+- Icon (same cup in every state, drawn in `CupIcon.swift`): empty cup = off; full cup with steam = awake (no idle
+  sleep); full cup with steam and a dot = awake with the lid closed (system sleep off).
 
 Keeping awake holds an `IOPMAssertion` (PreventUserIdleSystemSleep, plus PreventUserIdleDisplaySleep unless
 "Keep the display on too" is off in Settings), as Caffeine does. It shows in `pmset -g assertions` as
