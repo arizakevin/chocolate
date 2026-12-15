@@ -202,3 +202,8 @@ Chocolate follows the shared [App patterns](../README.md#app-patterns), with Sit
   Run Setup Again…, Quit), Lid Closed (helper and safety), Automatic (Claude Code, apps, power, display) and History.
 - No global shortcut: it is one switch, and the cup is one click away.
 - One running copy, windows centered on the screen with the pointer, `.notice` logging, and the install script.
+
+## Support
+
+Chocolate is free. If you like it, you can star this repository, [sponsor me on GitHub](https://github.com/sponsors/arizakevin) or
+[support my work on Ko-fi](https://ko-fi.com/kevinariza).
