@@ -157,7 +157,7 @@ final class StatusItemController: NSObject {
 
         let alert = NSAlert()
         alert.messageText = "Keep the Mac awake until a process exits"
-        alert.informativeText = "Type the process name as Activity Monitor shows it, or its PID. If several processes have that name, Espresso waits for all of them."
+        alert.informativeText = "Type the process name exactly as Activity Monitor shows it (capitals count), or its PID. If several processes have that name, Espresso waits for all of them."
         alert.accessoryView = field
         alert.addButton(withTitle: "Start")
         alert.addButton(withTitle: "Cancel")

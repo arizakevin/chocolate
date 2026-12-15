@@ -22,6 +22,8 @@ struct SettingsView: View {
     @State private var sleepDisabled: Bool?
     @State private var working = false
     @State private var notificationsBlocked = false
+    /// Bundle IDs of the apps open now, refreshed with the rest every 2 seconds.
+    @State private var openApps: Set<String> = []
     private let poll = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -78,19 +80,23 @@ struct SettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
 
-            Section("Automatic") {
-                Text("Keep the Mac awake by itself while one of these holds. If you turn a session off, it stays off until they all end.")
+            Section("Turn On Automatically") {
+                Text("Standing rules: Espresso keeps the Mac awake by itself whenever one of these holds, now and later, and stops when none does. A session you start yourself always comes first. If you turn Espresso off while a rule holds, rules pause until it ends. For a one-time session, use Until an App Quits in the menu.")
                     .font(.caption).foregroundStyle(.secondary)
                 Toggle("While on the power adapter", isOn: $autoOnPower)
                     .onChange(of: autoOnPower) { awake.automaticSettingsChanged() }
                 Toggle("While an external display is connected", isOn: $autoExternalDisplay)
                     .onChange(of: autoExternalDisplay) { awake.automaticSettingsChanged() }
-                LabeledContent("While these apps are running") {
+                LabeledContent("While these apps are open") {
                     Button("Add App…", action: addAutoApp)
                 }
                 ForEach(autoApps, id: \.self) { bundleID in
-                    HStack {
-                        Text(AutoTriggers.appName(for: bundleID))
+                    HStack(spacing: 8) {
+                        Image(nsImage: appIcon(bundleID))
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(AutoTriggers.appName(for: bundleID))
+                            Text(appState(bundleID).text).font(.caption).foregroundStyle(appState(bundleID).color)
+                        }
                         Spacer()
                         Button("Remove") { setAutoApps(autoApps.filter { $0 != bundleID }) }
                             .buttonStyle(.borderless)
@@ -178,10 +184,30 @@ struct SettingsView: View {
         helper.refresh()
         launchAtLogin = SMAppService.mainApp.status == .enabled
         sleepDisabled = PowerState.sleepDisabled()
+        openApps = Set(NSWorkspace.shared.runningApplications.compactMap { $0.isTerminated ? nil : $0.bundleIdentifier })
         UNUserNotificationCenter.current().getNotificationSettings { settings in
             let blocked = settings.authorizationStatus == .denied
             DispatchQueue.main.async { notificationsBlocked = blocked }
         }
+    }
+
+    private func appIcon(_ bundleID: String) -> NSImage {
+        let icon: NSImage
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
+            icon = NSWorkspace.shared.icon(forFile: url.path)
+        } else {
+            icon = NSImage(systemSymbolName: "app", accessibilityDescription: nil) ?? NSImage()
+        }
+        icon.size = NSSize(width: 20, height: 20)
+        return icon
+    }
+
+    private func appState(_ bundleID: String) -> (text: String, color: Color) {
+        guard openApps.contains(bundleID) else { return ("Not open", .secondary) }
+        if awake.automaticReason != nil { return ("Open: keeping the Mac awake", .green) }
+        if awake.isActive { return ("Open: takes over when the current session ends", .secondary) }
+        if awake.autoSuppressed { return ("Open, paused: you turned Espresso off. Resumes after it quits and opens again.", .orange) }
+        return ("Open: starting…", .secondary)
     }
 
     private func addAutoApp() {

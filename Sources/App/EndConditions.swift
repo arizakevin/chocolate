@@ -62,7 +62,7 @@ enum ProcessList {
         let found = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size))
         let me = getpid()
         return pids.prefix(Int(max(found, 0))).filter { pid in
-            pid > 0 && pid != me && self.name(of: pid)?.caseInsensitiveCompare(name) == .orderedSame
+            pid > 0 && pid != me && self.name(of: pid) == name
         }
     }
 

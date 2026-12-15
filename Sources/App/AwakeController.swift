@@ -43,7 +43,9 @@ final class AwakeController: ObservableObject {
     private var autoTimer: Timer?
     private var workspaceObservers: [NSObjectProtocol] = []
     /// A session was stopped while a trigger held: no automatic session until every trigger has ended.
-    private var autoSuppressed = false
+    @Published private(set) var autoSuppressed = false
+    /// Why an automatic session would run now (a trigger holds), whether or not one is running.
+    @Published private(set) var triggerReason: String?
     // For the history.
     private var sessionStart: Date?
     private var sessionHow = ""
@@ -100,7 +102,10 @@ final class AwakeController: ObservableObject {
     }
 
     var statusLine: String {
-        guard isActive else { return "Off: the Mac sleeps as usual" }
+        guard isActive else {
+            if autoSuppressed, let triggerReason { return "Off: automatic sessions paused \(triggerReason)" }
+            return "Off: the Mac sleeps as usual"
+        }
         let what = lidActive ? "Awake, also with the lid closed" : (lidStarting ? "Awake (starting lid-closed mode…)" : "Awake")
         if let automaticReason { return "\(what), automatically \(automaticReason)" }
         if let endCondition { return "\(what), \(endCondition.summary)" }
@@ -150,11 +155,16 @@ final class AwakeController: ObservableObject {
     }
 
     /// Ends the session. `reason` is set when it ended by itself (timer, battery, heat).
-    func stop(reason: String? = nil) {
+    /// `pauseAutomatic`: when you turn it off, or a battery or heat cut-off ends it, a trigger that still holds must not
+    /// start a session again straight away. A timer or end condition running out lets a trigger take over.
+    func stop(reason: String? = nil, pauseAutomatic: Bool = true) {
         guard isActive else { return }
-        // Don't let a trigger that still holds start it again straight away.
-        if AutoTriggers.currentReason() != nil { autoSuppressed = true }
-        end(reason: reason, history: reason ?? "turned off", notify: reason != nil)
+        let triggerHolds = AutoTriggers.currentReason() != nil
+        if pauseAutomatic, triggerHolds { autoSuppressed = true }
+        // A rule takes over at once: then the Mac does not get to sleep, so no "turned off" notification.
+        let takeOver = !pauseAutomatic && triggerHolds && !autoSuppressed
+        end(reason: reason, history: reason ?? "turned off", notify: reason != nil && !takeOver)
+        if takeOver { checkAutomatic() }
     }
 
     private func end(reason: String?, history: String, notify: Bool) {
@@ -283,9 +293,9 @@ final class AwakeController: ObservableObject {
 
     private func tick() {
         guard isActive else { return }
-        if let endsAt, Date() >= endsAt { return stop(reason: "the timer ended") }
+        if let endsAt, Date() >= endsAt { return stop(reason: "the timer ended", pauseAutomatic: false) }
         if let watcher {
-            if let reason = watcher.check() { return stop(reason: reason) }
+            if let reason = watcher.check() { return stop(reason: reason, pauseAutomatic: false) }
             if conditionDetail != watcher.detail { conditionDetail = watcher.detail }
         }
         guard lidActive else {
@@ -307,7 +317,7 @@ final class AwakeController: ObservableObject {
                 // The helper no longer holds it for us: either it cut off by itself, or it restarted.
                 self.helper.status { _, _, cutoff in
                     if let cutoff {
-                        self.stop(reason: cutoff)
+                        self.stop(reason: cutoff, pauseAutomatic: cutoff != "the timer ended")
                     } else {
                         self.lidActive = false
                         self.applyLidMode()
@@ -327,6 +337,7 @@ final class AwakeController: ObservableObject {
 
     private func checkAutomatic() {
         let reason = AutoTriggers.currentReason()
+        if triggerReason != reason { triggerReason = reason }
         guard let reason else {
             autoSuppressed = false
             if isActive, let previous = automaticReason {
@@ -339,6 +350,7 @@ final class AwakeController: ObservableObject {
         if !isActive {
             automaticReason = reason
             begin(until: nil, condition: nil)
+            if notice?.hasPrefix("Stopped") == true { notice = nil }
         } else if automaticReason != nil, automaticReason != reason {
             automaticReason = reason
             sessionHow = "automatically " + reason

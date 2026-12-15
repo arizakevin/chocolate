@@ -16,7 +16,8 @@ when the MacBook goes in a bag. SwiftUI and AppKit, macOS 14 or later, no depend
 ### Until something finishes
 
 - **Until an App Quits**: pick one of the open apps.
-- **Until a Process Exits…**: a process name as Activity Monitor shows it (for example `rsync`), or a PID. With
+- **Until a Process Exits…**: a process name exactly as Activity Monitor shows it, case included (for example
+  `rsync`), or a PID. With
   several processes of that name, Espresso waits for all of them. Processes are matched by PID and start time, so a
   reused PID does not count.
 - **Until the Network Is Quiet**: ends once uploads and downloads together stay under 50 KB/s for 5, 10 or 30
@@ -34,9 +35,12 @@ Keeping awake holds an `IOPMAssertion` (PreventUserIdleSystemSleep, plus Prevent
 
 ### Automatic sessions
 
-Settings → Automatic keeps the Mac awake by itself while any of these holds: one of the chosen apps is running, the
-Mac is on the power adapter, or an external display is connected. The session ends when none holds any more. If you
-turn a session off while one holds, Espresso stays off until they have all ended, instead of starting again at once.
+Settings → Turn On Automatically keeps the Mac awake by itself while any of these holds: one of the chosen apps is running, the
+Mac is on the power adapter, or an external display is connected. The session ends when none holds any more. These are
+standing rules; the menu's Until an App Quits is a one-time session. A session you start yourself always comes first;
+when it ends by itself (timer, end condition), a rule that holds takes over. If you turn Espresso off while a rule
+holds, or a battery or heat cut-off ends the session, rules pause until they have all ended, and the menu says so.
+Each app in the list shows whether it is open and what Espresso is doing about it.
 Automatic sessions only stop idle sleep, unless "Automatic sessions also keep awake with the lid closed" is on, so
 being plugged in never quietly turns off lid-close sleep.
 
