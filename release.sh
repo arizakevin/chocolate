@@ -129,7 +129,7 @@ cask "chocolate" do
 
   url "https://github.com/$REPO/releases/download/v#{version}/Chocolate.zip"
   name "Chocolate"
-  desc "Keeps the Mac awake, also with the lid closed"
+  desc "Keeps the computer awake, also with the lid closed"
   homepage "https://www.chelonelabs.xyz/tools/chocolate"
 
   livecheck do
@@ -138,7 +138,7 @@ cask "chocolate" do
   end
 
   auto_updates true
-  depends_on macos: ">= :sonoma"
+  depends_on macos: :sonoma
 
   app "Chocolate.app"
   binary "#{appdir}/Chocolate.app/Contents/Resources/chocolate"
