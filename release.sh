@@ -65,7 +65,7 @@ APP="$EXPORT/Chocolate.app"
 codesign --verify --deep --strict "$APP"
 
 echo "Notarizing (usually a few minutes)…"
-ditto -c -k --keepParent "$APP" "$OUT/notarize.zip"
+ditto -c -k --norsrc --noextattr --keepParent "$APP" "$OUT/notarize.zip"
 SUBMISSION=$(xcrun notarytool submit "$OUT/notarize.zip" --keychain-profile "$NOTARY_PROFILE" --output-format json | sed -n 's/.*"id" *: *"\([^"]*\)".*/\1/p')
 [[ -n "$SUBMISSION" ]] || { echo "Notarization upload failed." >&2; exit 1; }
 echo "Submission $SUBMISSION"
@@ -84,7 +84,16 @@ fi
 xcrun stapler staple "$APP"
 spctl --assess --type execute -vv "$APP"
 rm "$OUT/notarize.zip"
-ditto -c -k --keepParent "$APP" "$ZIP"
+ditto -c -k --norsrc --noextattr --keepParent "$APP" "$ZIP"
+# Check the zip the way people open it. With extended attributes in it, Finder leaves stray "._" files inside
+# Sparkle.framework and macOS calls the app damaged; ditto -x would hide that, so this uses unzip.
+CHECK=$(mktemp -d)
+unzip -q "$ZIP" -d "$CHECK"
+[[ -z "$(find "$CHECK" -name '._*')" ]] || { echo "The zip contains ._ files." >&2; exit 1; }
+codesign --verify --deep --strict "$CHECK/Chocolate.app"
+xcrun stapler validate -q "$CHECK/Chocolate.app"
+spctl --assess --type execute --verbose=2 "$CHECK/Chocolate.app"
+rm -rf "$CHECK"
 
 # Sparkle's tools come with the package Xcode resolved for this project.
 SIGN_UPDATE=$(ls -d ~/Library/Developer/Xcode/DerivedData/Chocolate-*/SourcePackages/artifacts/sparkle/Sparkle/bin/sign_update(N) | head -1)
