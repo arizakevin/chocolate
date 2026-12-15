@@ -24,6 +24,15 @@ final class Helper: NSObject, NSXPCListenerDelegate, EspressoHelperProtocol {
     /// True while the setting may still be on because of us (also after a failed clear, so it is retried).
     private var mayBeSet = false
     private var watchdog: DispatchSourceTimer?
+    /// The helper binary as it was on disk at start. Reinstalling Espresso replaces it; the running copy then no
+    /// longer matches its file, and the app can no longer verify it. So the helper restarts itself.
+    private let binaryAtStart = Helper.binaryStamp()
+
+    private static func binaryStamp() -> String? {
+        guard let path = Bundle.main.executablePath,
+              let attributes = try? FileManager.default.attributesOfItem(atPath: path) else { return nil }
+        return "\(attributes[.systemFileNumber] ?? 0)-\((attributes[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)"
+    }
 
     func start() {
         log.notice("helper started, version \(Self.version, privacy: .public), caller check \(self.requirement == nil ? "unavailable (unsigned helper)" : "on", privacy: .public)")
@@ -138,6 +147,11 @@ final class Helper: NSObject, NSXPCListenerDelegate, EspressoHelperProtocol {
     // MARK: Safety
 
     private func check() {
+        if let start = binaryAtStart, Helper.binaryStamp() != start {
+            log.notice("the helper binary changed on disk (Espresso was updated): restarting")
+            if active || mayBeSet { clear(reason: nil, automatic: false) }
+            exit(0)  // launchd (KeepAlive) starts the new binary; the app asserts lid-closed mode again
+        }
         if active {
             if let reason = PowerState.cutoffReason(deadline: deadline, minimumBattery: minimumBattery) {
                 clear(reason: reason, automatic: true)

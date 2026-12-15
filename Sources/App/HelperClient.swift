@@ -118,15 +118,16 @@ final class HelperClient: ObservableObject {
         if let requirement = CodeSigning.requirement(forPeer: EspressoIDs.helper) {
             c.setCodeSigningRequirement(requirement)
         }
-        c.invalidationHandler = { [weak self, weak c] in Task { @MainActor in self?.lost(c) } }
-        c.interruptionHandler = { [weak self, weak c] in Task { @MainActor in self?.lost(c) } }
+        let id = ObjectIdentifier(c)
+        c.invalidationHandler = { [weak self] in Task { @MainActor in self?.lost(id) } }
+        c.interruptionHandler = { [weak self] in Task { @MainActor in self?.lost(id) } }
         c.resume()
         connection = c
         return c
     }
 
-    private func lost(_ c: NSXPCConnection?) {
-        guard let c, c === connection else { return }
+    private func lost(_ id: ObjectIdentifier) {
+        guard let c = connection, ObjectIdentifier(c) == id else { return }
         connection = nil
         c.invalidate()
         versionChecked = false
@@ -153,21 +154,35 @@ final class HelperClient: ObservableObject {
         body(proxy)
     }
 
-    /// After Espresso is updated, the helper that launchd still runs is the old binary. Ask it to restart.
+    /// After Espresso is updated, the helper that launchd still runs may be the old binary. It restarts itself when
+    /// its file changes; this is the second line: ask an older helper to restart. `then` runs exactly once.
     private func ensureCurrentHelper(_ then: @escaping () -> Void) {
         if versionChecked { return then() }
+        var finished = false
+        let finish = { if !finished { finished = true; then() } }
         let expected = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
-        call(then) { helper in
+        // No usable answer (for example an old helper whose file was replaced, so this app cannot verify its
+        // replies): messages still reach it, so ask it to restart anyway. Restarting clears nothing that matters.
+        let restartUnanswered = {
+            Log.helper.notice("no answer to the version check: asking the helper to restart")
+            self.versionChecked = true
+            self.call({}) { $0.restartForUpdate() }
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(3))
+                self.dropConnection()
+                finish()
+            }
+        }
+        call(restartUnanswered) { helper in
             helper.helperVersion { version in
                 Task { @MainActor in
                     self.versionChecked = true
-                    guard version != expected else { return then() }
+                    guard version != expected else { return finish() }
                     Log.helper.notice("helper is version \(version, privacy: .public), app is \(expected, privacy: .public): restarting it")
                     helper.restartForUpdate()
-                    self.dropConnection()
                     try? await Task.sleep(for: .seconds(3))
-                    self.versionChecked = true
-                    then()
+                    self.dropConnection()
+                    finish()
                 }
             }
         }

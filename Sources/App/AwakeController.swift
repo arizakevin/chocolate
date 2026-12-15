@@ -26,6 +26,7 @@ final class AwakeController: ObservableObject {
     private var assertions: [IOPMAssertionID] = []
     private var ticker: Timer?
     private var lastRenew = Date.distantPast
+    private var lastRetry = Date()
     private var thermalObserver: NSObjectProtocol?
 
     private init() {
@@ -63,6 +64,7 @@ final class AwakeController: ObservableObject {
 
     func start(until end: Date?) {
         notice = nil
+        lastRetry = Date()
         if !isActive { createAssertions() }
         isActive = true
         endsAt = end
@@ -175,7 +177,14 @@ final class AwakeController: ObservableObject {
     private func tick() {
         guard isActive else { return }
         if let endsAt, Date() >= endsAt { return stop(reason: "the timer ended") }
-        guard lidActive else { return }
+        guard lidActive else {
+            // Wanted but not running (the helper was unreachable or restarting): try again every 30 seconds.
+            if lidClosedWanted, !lidStarting, helper.isEnabled, Date().timeIntervalSince(lastRetry) >= 30 {
+                lastRetry = Date()
+                applyLidMode()
+            }
+            return
+        }
         // The safety cut-offs for lid-closed mode end the whole session, so the Mac can sleep again.
         if let reason = PowerState.cutoffReason(deadline: nil, minimumBattery: batteryThreshold) {
             return stop(reason: reason)
