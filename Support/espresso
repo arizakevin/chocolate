@@ -9,6 +9,7 @@ usage() {
 usage: espresso on [DURATION | until HH:MM | while NAME|PID | quiet MINUTES] [--lid | --no-lid]
        espresso run [--lid] COMMAND [ARGS...]   keep the Mac awake while COMMAND runs
        espresso off | toggle | status
+       espresso agent start|stop|idle           for Claude Code hooks (reads the hook's JSON)
 
   espresso on                 keep awake until turned off
   espresso on 90m             for 90 minutes (also 4h, 30s; a bare number means minutes)
@@ -58,6 +59,33 @@ case "$cmd" in
     # exec keeps this process's ID and start time, so Espresso watches the command itself.
     send "on?while=$$&label=$(enc "${1:t}")${lid}"
     exec "$@"
+    ;;
+  agent)
+    # Called by Claude Code hooks: never fails and never prints, so it cannot get in Claude Code's way.
+    event="${1:-}"
+    pgrep -xq Espresso || exit 0   # don't start Espresso if you quit it
+    json=""
+    [[ -t 0 ]] || json=$(cat)
+    id=""
+    [[ "$json" =~ '"session_id"[[:space:]]*:[[:space:]]*"([^"]+)"' ]] && id="$match[1]"
+    case "$event" in
+      start)
+        # The claude process that runs this hook, so a crash or a closed window ends it too.
+        pid="" p=$PPID
+        while (( p > 1 )); do
+          [[ "$(ps -o comm= -p $p)" == (*/|)claude ]] && { pid=$p; break }
+          p=$(ps -o ppid= -p $p | tr -d ' ')
+          [[ -n "$p" ]] || break
+        done
+        [[ -n "$id" ]] || id="pid-${pid:-unknown}"
+        send "agent?event=start&id=$(enc "$id")&pid=$pid" >/dev/null 2>&1
+        ;;
+      stop) [[ -n "$id" ]] && send "agent?event=stop&id=$(enc "$id")" >/dev/null 2>&1 ;;
+      idle)
+        # Notification hook: only "waiting for your input for a while" ends it, not a permission prompt.
+        [[ -n "$id" && "$json" == *idle_prompt* ]] && send "agent?event=stop&id=$(enc "$id")" >/dev/null 2>&1 ;;
+    esac
+    exit 0
     ;;
   off) send off ;;
   toggle) send toggle ;;

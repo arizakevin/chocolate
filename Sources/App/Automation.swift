@@ -1,11 +1,17 @@
 import AppKit
 import CoreGraphics
 
-/// What can start a session by itself: chosen apps running, the power adapter, an external display.
+/// What can start a session by itself: Claude Code working, chosen apps running, the power adapter, an external display.
+@MainActor
 enum AutoTriggers {
     /// Why a session should run now, for example "while Google Drive is running", or nil.
     static func currentReason() -> String? {
         let defaults = UserDefaults.standard
+        if defaults.bool(forKey: Prefs.autoAgents) {
+            let working = AgentTracker.shared.workingCount
+            if working == 1 { return "while Claude Code is working" }
+            if working > 1 { return "while \(working) Claude Code sessions are working" }
+        }
         let wanted = Set(defaults.stringArray(forKey: Prefs.autoApps) ?? [])
         if !wanted.isEmpty,
            let app = NSWorkspace.shared.runningApplications.first(where: {
@@ -45,6 +51,37 @@ extension ScreenLock {
         var displays = [CGDirectDisplayID](repeating: 0, count: Int(count))
         guard CGGetActiveDisplayList(count, &displays, &count) == .success else { return false }
         return displays.prefix(Int(count)).contains { CGDisplayIsBuiltin($0) == 0 }
+    }
+}
+
+/// Claude Code sessions that are working on a prompt now, reported by Claude Code hooks through `espresso agent`.
+/// Each is tied to its `claude` process, so one that crashes or is closed without a hook stops counting.
+@MainActor
+final class AgentTracker {
+    static let shared = AgentTracker()
+    /// Without a process to watch, a session counts as working for at most this long.
+    static let maxWithoutProcess: TimeInterval = 6 * 3600
+
+    private var working: [String: (process: WatchedProcess?, since: Date)] = [:]
+
+    func started(id: String, pid: pid_t?) {
+        let process = pid.map(WatchedProcess.init).flatMap { $0.isRunning ? $0 : nil }
+        working[id] = (process, Date())
+        Log.app.notice("Claude Code working: \(id, privacy: .public)\(pid.map { " (pid \($0))" } ?? "", privacy: .public)")
+    }
+
+    func stopped(id: String) {
+        guard working.removeValue(forKey: id) != nil else { return }
+        Log.app.notice("Claude Code done: \(id, privacy: .public)")
+    }
+
+    var workingCount: Int {
+        let now = Date()
+        working = working.filter { _, entry in
+            if let process = entry.process { return process.isRunning }
+            return now.timeIntervalSince(entry.since) < Self.maxWithoutProcess
+        }
+        return working.count
     }
 }
 

@@ -15,6 +15,7 @@ enum Prefs {
     static let notifyOnStop = "notifyOnStop"
     static let showTimeLeft = "showTimeLeft"
     static let autoApps = "autoApps"
+    static let autoAgents = "autoAgents"
     static let autoOnPower = "autoOnPower"
     static let autoExternalDisplay = "autoExternalDisplay"
     static let autoLidClosed = "autoLidClosed"
@@ -28,7 +29,7 @@ enum Prefs {
         UserDefaults.standard.register(defaults: [
             lidClosed: false, keepDisplayOn: true, batteryThreshold: 20,
             lockOnLidClose: true, notifyOnStop: true, showTimeLeft: true,
-            autoOnPower: false, autoExternalDisplay: false, autoLidClosed: false, resumeAfterRestart: false,
+            autoOnPower: false, autoExternalDisplay: false, autoLidClosed: false, resumeAfterRestart: false, autoAgents: true,
         ])
     }
 }
@@ -77,6 +78,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 ///                                 (&label=make names it in the menu, for `espresso run`)
 ///   espresso://on?quiet=10        until the network is quiet for 10 minutes
 ///   espresso://on?lid=1           also with the lid closed (lid=0 turns that off)
+///   espresso://agent?event=start&id=SESSION&pid=PID   a Claude Code session started working (hook)
+///   espresso://agent?event=stop&id=SESSION            it finished
 ///   espresso://off
 ///   espresso://toggle
 enum URLCommand {
@@ -104,6 +107,14 @@ enum URLCommand {
             } else {
                 awake.start(until: nil)
             }
+        case "agent":
+            guard let id = value("id"), !id.isEmpty else { return }
+            if value("event") == "start" {
+                AgentTracker.shared.started(id: id, pid: value("pid").flatMap { pid_t($0) })
+            } else {
+                AgentTracker.shared.stopped(id: id)
+            }
+            awake.automaticSettingsChanged()
         case "off":
             awake.stop()
         case "toggle":

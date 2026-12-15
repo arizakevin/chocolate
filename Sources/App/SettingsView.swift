@@ -7,6 +7,7 @@ struct SettingsView: View {
     @ObservedObject var awake: AwakeController
     @ObservedObject var helper: HelperClient
     @ObservedObject var history = SessionHistory.shared
+    @AppStorage(Prefs.autoAgents) private var autoAgents = true
     @AppStorage(Prefs.autoOnPower) private var autoOnPower = false
     @AppStorage(Prefs.autoExternalDisplay) private var autoExternalDisplay = false
     @AppStorage(Prefs.autoLidClosed) private var autoLidClosed = false
@@ -82,6 +83,10 @@ struct SettingsView: View {
 
             Section("Turn On Automatically") {
                 Text("Standing rules: Espresso keeps the Mac awake by itself whenever one of these holds, now and later, and stops when none does. A session you start yourself always comes first. If you turn Espresso off while a rule holds, rules pause until it ends. For a one-time session, use Until an App Quits in the menu.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Toggle("While Claude Code is working", isOn: $autoAgents)
+                    .onChange(of: autoAgents) { awake.automaticSettingsChanged() }
+                Text("From a prompt until Claude Code finishes its turn, not while it waits for you. Needs Espresso's Claude Code hooks; see the README.")
                     .font(.caption).foregroundStyle(.secondary)
                 Toggle("While on the power adapter", isOn: $autoOnPower)
                     .onChange(of: autoOnPower) { awake.automaticSettingsChanged() }

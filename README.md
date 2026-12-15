@@ -44,6 +44,29 @@ Each app in the list shows whether it is open and what Espresso is doing about i
 Automatic sessions only stop idle sleep, unless "Automatic sessions also keep awake with the lid closed" is on, so
 being plugged in never quietly turns off lid-close sleep.
 
+### While Claude Code is working
+
+Turn On Automatically → While Claude Code is working (on by default) keeps the Mac awake from the moment you send a
+prompt until Claude Code finishes its turn, for every Claude Code session at once, and not while it waits for you.
+Lid-closed mode follows "Automatic sessions also keep awake with the lid closed", so with that on you can close the
+lid while an agent works and the Mac sleeps once every agent is done.
+
+It needs these hooks in `~/.claude/settings.json` (each call takes about 0.1 s and never fails or prints):
+
+```json
+"UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "~/.local/bin/espresso agent start", "timeout": 5 }] }],
+"Stop":             [{ "hooks": [{ "type": "command", "command": "~/.local/bin/espresso agent stop",  "timeout": 5 }] }],
+"SessionEnd":       [{ "hooks": [{ "type": "command", "command": "~/.local/bin/espresso agent stop",  "timeout": 5 }] }],
+"Notification":     [{ "hooks": [{ "type": "command", "command": "~/.local/bin/espresso agent idle",  "timeout": 5 }] }]
+```
+
+`agent start` also sends the ID of the `claude` process running the hook, so a session that crashes or is closed
+without a Stop hook stops counting within seconds (without one, after 6 hours at most). `agent idle` only ends a
+session on Claude Code's "waiting for your input" notice, not on a permission prompt. If Espresso is not running,
+the hooks do nothing (they don't start it).
+
+`espresso run claude` is different: it holds for as long as the `claude` process is open, also while it waits.
+
 ### Resume after a restart
 
 With Settings → General → Resume after a restart (and Launch at login) on, a session that is running when the Mac
