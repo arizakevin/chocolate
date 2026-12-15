@@ -6,6 +6,11 @@ import UserNotifications
 struct SettingsView: View {
     @ObservedObject var awake: AwakeController
     @ObservedObject var helper: HelperClient
+    @ObservedObject var history = SessionHistory.shared
+    @AppStorage(Prefs.autoOnPower) private var autoOnPower = false
+    @AppStorage(Prefs.autoExternalDisplay) private var autoExternalDisplay = false
+    @AppStorage(Prefs.autoLidClosed) private var autoLidClosed = false
+    @State private var autoApps: [String] = UserDefaults.standard.stringArray(forKey: Prefs.autoApps) ?? []
     @AppStorage(Prefs.keepDisplayOn) private var keepDisplayOn = true
     @AppStorage(Prefs.batteryThreshold) private var batteryThreshold = 20
     @AppStorage(Prefs.lockOnLidClose) private var lockOnLidClose = true
@@ -67,6 +72,33 @@ struct SettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
 
+            Section("Automatic") {
+                Text("Keep the Mac awake by itself while one of these holds. If you turn a session off, it stays off until they all end.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Toggle("While on the power adapter", isOn: $autoOnPower)
+                    .onChange(of: autoOnPower) { awake.automaticSettingsChanged() }
+                Toggle("While an external display is connected", isOn: $autoExternalDisplay)
+                    .onChange(of: autoExternalDisplay) { awake.automaticSettingsChanged() }
+                LabeledContent("While these apps are running") {
+                    Button("Add App…", action: addAutoApp)
+                }
+                ForEach(autoApps, id: \.self) { bundleID in
+                    HStack {
+                        Text(AutoTriggers.appName(for: bundleID))
+                        Spacer()
+                        Button("Remove") { setAutoApps(autoApps.filter { $0 != bundleID }) }
+                            .buttonStyle(.borderless)
+                    }
+                }
+                Toggle("Automatic sessions also keep awake with the lid closed", isOn: $autoLidClosed)
+                    .onChange(of: autoLidClosed) { awake.automaticSettingsChanged() }
+                    .disabled(!awake.lidClosedWanted)
+                Text(awake.lidClosedWanted
+                     ? "Off: automatic sessions only stop idle sleep, and closing the lid sleeps the Mac."
+                     : "Needs “Keep awake with lid closed” on.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
             Section("Now") {
                 Text(awake.statusLine)
                 if let notice = awake.notice { Text(notice).foregroundStyle(.secondary) }
@@ -76,13 +108,28 @@ struct SettingsView: View {
                 }
             }
 
+            Section("History") {
+                if history.records.isEmpty {
+                    Text("No sessions yet.").foregroundStyle(.secondary)
+                }
+                ForEach(history.records.prefix(8)) { record in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(AwakeController.format(record.start)) · \(record.duration)\(record.lidClosed ? " · lid closed" : "")")
+                        Text("\(record.how.prefix(1).uppercased() + record.how.dropFirst()); ended: \(record.ended)")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                if !history.records.isEmpty {
+                    Button("Clear History") { history.clear() }
+                }
+            }
+
             Section {
                 Button("Quit Espresso") { NSApp.terminate(nil) }
             }
         }
         .formStyle(.grouped)
-        .frame(width: 480)
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: 480, height: min(720, (NSScreen.main?.visibleFrame.height ?? 800) - 80))
         .onAppear(perform: refresh)
         .onReceive(poll) { _ in refresh() }
     }
@@ -129,6 +176,24 @@ struct SettingsView: View {
             let blocked = settings.authorizationStatus == .denied
             DispatchQueue.main.async { notificationsBlocked = blocked }
         }
+    }
+
+    private func addAutoApp() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.application]
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.allowsMultipleSelection = true
+        panel.prompt = "Add"
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK else { return }
+        let ids = panel.urls.compactMap { Bundle(url: $0)?.bundleIdentifier }
+        setAutoApps(autoApps + ids.filter { !autoApps.contains($0) })
+    }
+
+    private func setAutoApps(_ ids: [String]) {
+        autoApps = ids
+        UserDefaults.standard.set(ids, forKey: Prefs.autoApps)
+        awake.automaticSettingsChanged()
     }
 
     private func setLaunchAtLogin(_ on: Bool) {

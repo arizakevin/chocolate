@@ -1,0 +1,73 @@
+#!/bin/zsh
+# espresso: control the Espresso menu bar app from the terminal. Installed by install.sh as ~/.local/bin/espresso
+# (a link into /Applications/Espresso.app). It only sends espresso:// links, so it can do nothing the menu can't.
+emulate -L zsh
+set -u
+
+usage() {
+  cat <<'USAGE'
+usage: espresso on [DURATION | until HH:MM | while NAME|PID | quiet MINUTES] [--lid | --no-lid]
+       espresso run [--lid] COMMAND [ARGS...]   keep the Mac awake while COMMAND runs
+       espresso off | toggle | status
+
+  espresso on                 keep awake until turned off
+  espresso on 90m             for 90 minutes (also 4h, 30s; a bare number means minutes)
+  espresso on until 23:30     until that time (tomorrow if it has passed)
+  espresso on while rsync     until every process called rsync exits (or give a PID)
+  espresso on quiet 10        until the network is quiet for 10 minutes
+  espresso on 4h --lid        also with the lid closed (--no-lid turns that off)
+  espresso run make release   keep awake while the command runs; exits with its status
+USAGE
+}
+
+# Percent-encodes a value for a link.
+enc() { print -rn -- "${1//(#m)[^A-Za-z0-9._~-]/%$(( [##16] #MATCH ))}"; }
+setopt extendedglob
+
+send() { open -g "espresso://$1" || { echo "espresso: could not reach Espresso.app" >&2; exit 1; }; }
+
+lid_from() {
+  case "$1" in
+    --lid) print -n "&lid=1" ;;
+    --no-lid) print -n "&lid=0" ;;
+    *) return 1 ;;
+  esac
+}
+
+cmd="${1:-}"
+(( $# )) && shift
+case "$cmd" in
+  on)
+    query="" lid=""
+    while (( $# )); do
+      if l=$(lid_from "$1"); then lid="$l"; shift; continue; fi
+      case "$1" in
+        until) (( $# >= 2 )) || { usage >&2; exit 2; }; query="until=$(enc "$2")"; shift 2 ;;
+        while) (( $# >= 2 )) || { usage >&2; exit 2; }; query="while=$(enc "$2")"; shift 2 ;;
+        quiet) (( $# >= 2 )) || { usage >&2; exit 2; }; query="quiet=$(enc "$2")"; shift 2 ;;
+        [0-9]*) query="for=$(enc "$1")"; shift ;;
+        *) usage >&2; exit 2 ;;
+      esac
+    done
+    send "on?${query}${lid}"
+    ;;
+  run)
+    lid=""
+    if (( $# )) && l=$(lid_from "$1"); then lid="$l"; shift; fi
+    (( $# )) || { usage >&2; exit 2; }
+    # exec keeps this process's ID and start time, so Espresso watches the command itself.
+    send "on?while=$$&label=$(enc "${1:t}")${lid}"
+    exec "$@"
+    ;;
+  off) send off ;;
+  toggle) send toggle ;;
+  status)
+    if pgrep -xq Espresso; then
+      defaults read local.espresso.app currentStatus 2>/dev/null || echo "Espresso is running"
+    else
+      echo "Espresso is not running"
+    fi
+    ;;
+  -h|--help|help|"") usage ;;
+  *) usage >&2; exit 2 ;;
+esac

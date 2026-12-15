@@ -10,6 +10,7 @@
 		00A4D8EF8C2FABD6A13F57B1 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F1FC6190ECE2CE2C1995495 /* main.swift */; };
 		09BE4596DD800703F34D4E44 /* StatusItemController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14A42E535099720E3631AC23 /* StatusItemController.swift */; };
 		2573EC7041B7089F85026A7B /* AwakeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC88DE8651A8C593040670F8 /* AwakeController.swift */; };
+		32AC236E4142A1690C02FF59 /* Automation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37B56CCB20505E31B8E3161 /* Automation.swift */; };
 		3610AEA0413806107101D4FF /* EspressoHelper in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = 834C892C557A067703F435D4 /* EspressoHelper */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		4883712788A49E7080AF640B /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 9E47F891085EC64D63B6CE80 /* AppIcon.icns */; };
 		A1CE10A7C9A2F5E5E6856937 /* HelperClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3E89384E582FCF715C02662 /* HelperClient.swift */; };
@@ -19,6 +20,8 @@
 		BBF57F5F4EA1C8CC07564D47 /* CupIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71146C32129E971226AB613E /* CupIcon.swift */; };
 		C4F925AA7BAD6B0B8DA0891B /* LockAndNotify.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4C127971F86171DF521D80B /* LockAndNotify.swift */; };
 		CD37F82B54EDCE6FBDBA0405 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75294B1011779A07E3945D6E /* AppDelegate.swift */; };
+		D285AE91146C662FAA89A3E2 /* espresso in Resources */ = {isa = PBXBuildFile; fileRef = 6F6A37AB98EF23DDE9DD0A1A /* espresso */; };
+		D3AE2F86A60EB7E44B239F0E /* Intents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D66E95089851AD69580BEBB /* Intents.swift */; };
 		E3E653EA0D43BAD1D8AD43C4 /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEAB3A81B167FE2AD7B1E88F /* Shared.swift */; };
 		EB150AA42A85AFE597BE4ABD /* local.espresso.helper.plist in CopyFiles */ = {isa = PBXBuildFile; fileRef = E69A832F2A8A0BEBECEF1C12 /* local.espresso.helper.plist */; };
 		ED14843C253C74FEA1461A4C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95079B1EBD29C54307A2F046 /* SettingsView.swift */; };
@@ -62,15 +65,18 @@
 /* Begin PBXFileReference section */
 		05BAC5959ADBB31EA80E52B8 /* WindowPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowPlacement.swift; sourceTree = "<group>"; };
 		14A42E535099720E3631AC23 /* StatusItemController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusItemController.swift; sourceTree = "<group>"; };
+		2D66E95089851AD69580BEBB /* Intents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Intents.swift; sourceTree = "<group>"; };
 		461CB225E36D4B1C93F4EED2 /* Espresso.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Espresso.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4F1FC6190ECE2CE2C1995495 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		5616627325BDFC43FB7EC93D /* EndConditions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EndConditions.swift; sourceTree = "<group>"; };
 		5BE0D027C1B262574BED0FB4 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		6F6A37AB98EF23DDE9DD0A1A /* espresso */ = {isa = PBXFileReference; path = espresso; sourceTree = "<group>"; };
 		71146C32129E971226AB613E /* CupIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CupIcon.swift; sourceTree = "<group>"; };
 		75294B1011779A07E3945D6E /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		834C892C557A067703F435D4 /* EspressoHelper */ = {isa = PBXFileReference; includeInIndex = 0; path = EspressoHelper; sourceTree = BUILT_PRODUCTS_DIR; };
 		95079B1EBD29C54307A2F046 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		9E47F891085EC64D63B6CE80 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
+		A37B56CCB20505E31B8E3161 /* Automation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Automation.swift; sourceTree = "<group>"; };
 		AC88DE8651A8C593040670F8 /* AwakeController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwakeController.swift; sourceTree = "<group>"; };
 		B4C127971F86171DF521D80B /* LockAndNotify.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockAndNotify.swift; sourceTree = "<group>"; };
 		D3E89384E582FCF715C02662 /* HelperClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperClient.swift; sourceTree = "<group>"; };
@@ -83,10 +89,12 @@
 			isa = PBXGroup;
 			children = (
 				75294B1011779A07E3945D6E /* AppDelegate.swift */,
+				A37B56CCB20505E31B8E3161 /* Automation.swift */,
 				AC88DE8651A8C593040670F8 /* AwakeController.swift */,
 				71146C32129E971226AB613E /* CupIcon.swift */,
 				5616627325BDFC43FB7EC93D /* EndConditions.swift */,
 				D3E89384E582FCF715C02662 /* HelperClient.swift */,
+				2D66E95089851AD69580BEBB /* Intents.swift */,
 				B4C127971F86171DF521D80B /* LockAndNotify.swift */,
 				5BE0D027C1B262574BED0FB4 /* main.swift */,
 				95079B1EBD29C54307A2F046 /* SettingsView.swift */,
@@ -100,6 +108,7 @@
 			isa = PBXGroup;
 			children = (
 				9E47F891085EC64D63B6CE80 /* AppIcon.icns */,
+				6F6A37AB98EF23DDE9DD0A1A /* espresso */,
 				D0D3396879F49C4B88CE45E3 /* LaunchDaemons */,
 			);
 			path = Support;
@@ -243,6 +252,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				4883712788A49E7080AF640B /* AppIcon.icns in Resources */,
+				D285AE91146C662FAA89A3E2 /* espresso in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -254,10 +264,12 @@
 			buildActionMask = 2147483647;
 			files = (
 				CD37F82B54EDCE6FBDBA0405 /* AppDelegate.swift in Sources */,
+				32AC236E4142A1690C02FF59 /* Automation.swift in Sources */,
 				2573EC7041B7089F85026A7B /* AwakeController.swift in Sources */,
 				BBF57F5F4EA1C8CC07564D47 /* CupIcon.swift in Sources */,
 				EE11E6EB76117CEC5F755C6F /* EndConditions.swift in Sources */,
 				A1CE10A7C9A2F5E5E6856937 /* HelperClient.swift in Sources */,
+				D3AE2F86A60EB7E44B239F0E /* Intents.swift in Sources */,
 				C4F925AA7BAD6B0B8DA0891B /* LockAndNotify.swift in Sources */,
 				ED14843C253C74FEA1461A4C /* SettingsView.swift in Sources */,
 				A1FF9C5D0A1A0CA098421AFD /* Shared.swift in Sources */,

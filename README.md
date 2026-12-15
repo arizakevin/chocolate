@@ -32,6 +32,19 @@ Keeping awake holds an `IOPMAssertion` (PreventUserIdleSystemSleep, plus Prevent
 "Keep the display on too" is off in Settings), as Caffeine does. It shows in `pmset -g assertions` as
 "Espresso keeps the Mac awake".
 
+### Automatic sessions
+
+Settings → Automatic keeps the Mac awake by itself while any of these holds: one of the chosen apps is running, the
+Mac is on the power adapter, or an external display is connected. The session ends when none holds any more. If you
+turn a session off while one holds, Espresso stays off until they have all ended, instead of starting again at once.
+Automatic sessions only stop idle sleep, unless "Automatic sessions also keep awake with the lid closed" is on, so
+being plugged in never quietly turns off lid-close sleep.
+
+### History
+
+Settings → History lists the last sessions: when they started, how long they lasted, how they ran, whether lid-closed
+mode was on, and why they ended. The last 100 are kept in `~/Library/Application Support/Espresso/history.json`.
+
 ## Lid-closed mode
 
 Closing the lid sleeps a Mac whatever assertions say, unless system sleep is turned off: `pmset -a disablesleep 1`.
@@ -68,6 +81,29 @@ Note: the helper treats any "sleep disabled" setting it finds at start as stale,
 Security: the helper accepts only connections from code signed as `local.espresso.app` with an Apple certificate of
 the same team as the helper itself (`NSXPCConnection.setCodeSigningRequirement`); the app checks the helper the same
 way. An ad-hoc signed build cannot use lid-closed mode.
+
+## Terminal
+
+`install.sh` links `~/.local/bin/espresso` to a script inside the app:
+
+```
+espresso on                 # until turned off
+espresso on 90m --lid       # for 90 minutes, also with the lid closed
+espresso on until 23:30
+espresso on while rsync     # until every rsync process exits (or a PID)
+espresso on quiet 10        # until the network is quiet for 10 minutes
+espresso run make release   # keep awake while the command runs; exits with its status
+espresso off | toggle | status
+```
+
+`espresso run` asks Espresso to watch its own process and then `exec`s the command, which keeps the same process ID
+and start time, so the session ends exactly when the command does.
+
+## Shortcuts
+
+Espresso adds three actions to Shortcuts: **Keep Mac Awake** (minutes, empty for until turned off; lid closed on,
+off or unchanged), **Turn Off Espresso**, and **Is Espresso On** (returns true or false). Siri phrases: "Keep my Mac
+awake with Espresso", "Turn off Espresso", "Is Espresso on".
 
 ## Links
 

@@ -42,6 +42,10 @@ done
 rm -f "$PRODUCTS/EspressoHelper"   # the helper's standalone build copy; the installed one is inside the app
 "$LSREGISTER" -f /Applications/Espresso.app >/dev/null 2>&1 || true
 
+# The `espresso` command for the terminal.
+mkdir -p ~/.local/bin
+ln -sf /Applications/Espresso.app/Contents/Resources/espresso ~/.local/bin/espresso
+
 if (( OPEN )); then
   open /Applications/Espresso.app 2>/dev/null || { sleep 3; open /Applications/Espresso.app; }
   echo "Installed and started /Applications/Espresso.app (build $BUILD_NUMBER)"

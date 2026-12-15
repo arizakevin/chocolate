@@ -25,10 +25,11 @@ enum EndCondition {
     }
 
     /// A process id, or every process with this name. Nil if nothing matches.
-    static func processes(matching text: String) -> EndCondition? {
+    static func processes(matching text: String, label: String? = nil) -> EndCondition? {
         let text = text.trimmingCharacters(in: .whitespaces)
         if let pid = pid_t(text), pid > 0, WatchedProcess(pid: pid).isRunning {
-            return .processes(label: ProcessList.name(of: pid) ?? "process \(pid)", watched: [WatchedProcess(pid: pid)])
+            let name = label ?? ProcessList.name(of: pid) ?? "process \(pid)"
+            return .processes(label: name, watched: [WatchedProcess(pid: pid)])
         }
         let pids = ProcessList.pids(named: text)
         guard !pids.isEmpty else { return nil }

@@ -38,6 +38,9 @@ final class StatusItemController: NSObject {
         guard let button = item.button else { return }
         button.image = CupIcon.image(for: awake.state)
         button.toolTip = awake.statusLine
+        if UserDefaults.standard.string(forKey: Prefs.currentStatus) != awake.statusLine {
+            UserDefaults.standard.set(awake.statusLine, forKey: Prefs.currentStatus)
+        }
         let left = UserDefaults.standard.bool(forKey: Prefs.showTimeLeft) ? awake.timeLeft() : nil
         let title = left ?? ""
         if button.title != title { button.title = title }

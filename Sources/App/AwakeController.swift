@@ -23,6 +23,8 @@ final class AwakeController: ObservableObject {
     /// The last thing worth telling: why a session stopped by itself, or why lid-closed mode did not start.
     @Published private(set) var notice: String?
     @Published private(set) var lidClosedWanted = UserDefaults.standard.bool(forKey: Prefs.lidClosed)
+    /// Set when an automatic trigger started this session, for example "while on the power adapter".
+    @Published private(set) var automaticReason: String?
 
     let helper = HelperClient()
     var showSettings: (() -> Void)?
@@ -38,6 +40,14 @@ final class AwakeController: ObservableObject {
     private var watcher: EndConditionWatcher?
     /// The screen was locked for this lid closing; reset when the lid opens.
     private var lockedForLidClosing = false
+    private var autoTimer: Timer?
+    private var workspaceObservers: [NSObjectProtocol] = []
+    /// A session was stopped while a trigger held: no automatic session until every trigger has ended.
+    private var autoSuppressed = false
+    // For the history.
+    private var sessionStart: Date?
+    private var sessionHow = ""
+    private var sessionUsedLid = false
 
     private init() {
         helper.onConnectionLost = { [weak self] in
@@ -55,6 +65,22 @@ final class AwakeController: ObservableObject {
             forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.lockIfLidClosed() }
         }
+        // Automatic sessions: check every 5 seconds, and straight away when apps or displays change.
+        let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.checkAutomatic() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        autoTimer = timer
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+            workspaceObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.checkAutomatic() }
+            })
+        }
+        workspaceObservers.append(NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.checkAutomatic() }
+        })
     }
 
     var state: AwakeState { !isActive ? .off : (lidActive ? .lidClosed : .awake) }
@@ -67,6 +93,7 @@ final class AwakeController: ObservableObject {
     var statusLine: String {
         guard isActive else { return "Off: the Mac sleeps as usual" }
         let what = lidActive ? "Awake, also with the lid closed" : (lidStarting ? "Awake (starting lid-closed mode…)" : "Awake")
+        if let automaticReason { return "\(what), automatically \(automaticReason)" }
         if let endCondition { return "\(what), \(endCondition.summary)" }
         guard let endsAt else { return "\(what), until turned off" }
         return "\(what), until \(Self.format(endsAt))"
@@ -86,7 +113,16 @@ final class AwakeController: ObservableObject {
     }
 
     func start(until end: Date?, condition: EndCondition? = nil) {
+        automaticReason = nil
+        begin(until: end, condition: condition)
+    }
+
+    private func begin(until end: Date?, condition: EndCondition?) {
         notice = nil
+        if !isActive {
+            sessionStart = Date()
+            sessionUsedLid = false
+        }
         lastRetry = Date()
         if !isActive { createAssertions() }
         isActive = true
@@ -96,7 +132,9 @@ final class AwakeController: ObservableObject {
         conditionDetail = nil
         startTicking()
         Notifier.shared.requestPermissionIfNeeded()
-        let until = condition?.summary ?? "until " + (end.map(Self.format) ?? "turned off")
+        let until = automaticReason.map { "automatically " + $0 }
+            ?? condition?.summary ?? "until " + (end.map(Self.format) ?? "turned off")
+        sessionHow = until
         Log.app.notice("awake on, \(until, privacy: .public)")
         applyLidMode()
     }
@@ -104,6 +142,15 @@ final class AwakeController: ObservableObject {
     /// Ends the session. `reason` is set when it ended by itself (timer, battery, heat).
     func stop(reason: String? = nil) {
         guard isActive else { return }
+        // Don't let a trigger that still holds start it again straight away.
+        if AutoTriggers.currentReason() != nil { autoSuppressed = true }
+        end(reason: reason, history: reason ?? "turned off", notify: reason != nil)
+    }
+
+    private func end(reason: String?, history: String, notify: Bool) {
+        guard isActive else { return }
+        recordSession(ended: history)
+        automaticReason = nil
         releaseAssertions()
         isActive = false
         endsAt = nil
@@ -120,7 +167,7 @@ final class AwakeController: ObservableObject {
         if let reason {
             notice = "Stopped at \(Self.format(Date())): \(reason)."
             Log.app.notice("awake off: \(reason, privacy: .public)")
-            Notifier.shared.sessionEnded(reason: reason)
+            if notify { Notifier.shared.sessionEnded(reason: reason) }
         } else {
             notice = nil
             Log.app.notice("awake off")
@@ -155,15 +202,21 @@ final class AwakeController: ObservableObject {
 
     /// Quitting: turn everything off before the process ends.
     func shutdown() {
+        if isActive { recordSession(ended: "Espresso quit") }
         releaseAssertions()
         if lidActive || lidStarting || lidClosedWanted { helper.disableAndWait() }
     }
 
     // MARK: Lid-closed mode
 
+    /// Lid-closed mode for this session: the setting, and for automatic sessions also their own setting.
+    private var lidWantedNow: Bool {
+        lidClosedWanted && (automaticReason == nil || UserDefaults.standard.bool(forKey: Prefs.autoLidClosed))
+    }
+
     private func applyLidMode() {
         guard isActive else { return }
-        guard lidClosedWanted else {
+        guard lidWantedNow else {
             if lidActive || lidStarting { disableLid() }
             return
         }
@@ -175,12 +228,13 @@ final class AwakeController: ObservableObject {
         helper.enable(deadline: endsAt, minimumBattery: batteryThreshold) { [weak self] ok, reason in
             guard let self else { return }
             self.lidStarting = false
-            guard self.isActive, self.lidClosedWanted else {
+            guard self.isActive, self.lidWantedNow else {
                 // Turned off while the request was on its way.
                 if ok { self.helper.disable { _ in } }
                 return
             }
             self.lidActive = ok
+            if ok { self.sessionUsedLid = true }
             self.lastRenew = Date()
             if !ok {
                 self.notice = "Lid-closed mode did not start: \(reason ?? "unknown reason")."
@@ -223,7 +277,7 @@ final class AwakeController: ObservableObject {
         }
         guard lidActive else {
             // Wanted but not running (the helper was unreachable or restarting): try again every 30 seconds.
-            if lidClosedWanted, !lidStarting, helper.isEnabled, Date().timeIntervalSince(lastRetry) >= 30 {
+            if lidWantedNow, !lidStarting, helper.isEnabled, Date().timeIntervalSince(lastRetry) >= 30 {
                 lastRetry = Date()
                 applyLidMode()
             }
@@ -248,6 +302,43 @@ final class AwakeController: ObservableObject {
                 }
             }
         }
+    }
+
+    // MARK: Automatic sessions
+
+    /// Called when an automatic setting changes, so the change applies at once.
+    func automaticSettingsChanged() {
+        checkAutomatic()
+        if isActive { applyLidMode() }
+    }
+
+    private func checkAutomatic() {
+        let reason = AutoTriggers.currentReason()
+        guard let reason else {
+            autoSuppressed = false
+            if isActive, let previous = automaticReason {
+                Log.app.notice("automatic session over: no longer \(previous, privacy: .public)")
+                end(reason: nil, history: "no longer \(previous)", notify: false)
+            }
+            return
+        }
+        if autoSuppressed { return }
+        if !isActive {
+            automaticReason = reason
+            begin(until: nil, condition: nil)
+        } else if automaticReason != nil, automaticReason != reason {
+            automaticReason = reason
+            sessionHow = "automatically " + reason
+        }
+    }
+
+    // MARK: History
+
+    private func recordSession(ended: String) {
+        guard let sessionStart else { return }
+        SessionHistory.shared.add(SessionRecord(start: sessionStart, end: Date(), how: sessionHow,
+                                                lidClosed: sessionUsedLid || lidActive, ended: ended))
+        self.sessionStart = nil
     }
 
     // MARK: Screen lock

@@ -14,11 +14,18 @@ enum Prefs {
     static let lockOnLidClose = "lockOnLidClose"
     static let notifyOnStop = "notifyOnStop"
     static let showTimeLeft = "showTimeLeft"
+    static let autoApps = "autoApps"
+    static let autoOnPower = "autoOnPower"
+    static let autoExternalDisplay = "autoExternalDisplay"
+    static let autoLidClosed = "autoLidClosed"
+    /// The status line, for `espresso status`.
+    static let currentStatus = "currentStatus"
 
     static func register() {
         UserDefaults.standard.register(defaults: [
             lidClosed: false, keepDisplayOn: true, batteryThreshold: 20,
             lockOnLidClose: true, notifyOnStop: true, showTimeLeft: true,
+            autoOnPower: false, autoExternalDisplay: false, autoLidClosed: false,
         ])
     }
 }
@@ -63,6 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 ///   espresso://on?for=90m         or for=4h
 ///   espresso://on?until=23:30
 ///   espresso://on?while=rsync     until every process with that name (or that pid) exits
+///                                 (&label=make names it in the menu, for `espresso run`)
 ///   espresso://on?quiet=10        until the network is quiet for 10 minutes
 ///   espresso://on?lid=1           also with the lid closed (lid=0 turns that off)
 ///   espresso://off
@@ -78,7 +86,7 @@ enum URLCommand {
         case "on":
             if let lid = value("lid") { awake.setLidClosedWanted(lid == "1" || lid == "true") }
             if let text = value("while") {
-                if let condition = EndCondition.processes(matching: text) {
+                if let condition = EndCondition.processes(matching: text, label: value("label")) {
                     awake.start(until: nil, condition: condition)
                 } else {
                     Log.app.notice("link: no process matches \(text, privacy: .public)")

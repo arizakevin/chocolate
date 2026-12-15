@@ -36,6 +36,9 @@ targets:
       - Sources/Shared
       - path: Support/AppIcon.icns
         buildPhase: resources
+      # The `espresso` command; install.sh links ~/.local/bin/espresso to it.
+      - path: Support/espresso
+        buildPhase: resources
       - path: Support/LaunchDaemons/local.espresso.helper.plist
         buildPhase:
           copyFiles:
