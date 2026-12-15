@@ -29,6 +29,8 @@ final class AwakeController: ObservableObject {
 
     private var assertions: [IOPMAssertionID] = []
     private var ticker: Timer?
+    /// Watches the lid every second while a session runs, so the screen locks right after it closes.
+    private var lidWatch: Timer?
     private var lastRenew = Date.distantPast
     private var lastRetry = Date()
     private var thermalObserver: NSObjectProtocol?
@@ -111,6 +113,8 @@ final class AwakeController: ObservableObject {
         lockedForLidClosing = false
         ticker?.invalidate()
         ticker = nil
+        lidWatch?.invalidate()
+        lidWatch = nil
         if lidActive || lidStarting { disableLid() }
         lidStarting = false
         if let reason {
@@ -203,6 +207,11 @@ final class AwakeController: ObservableObject {
         }
         RunLoop.main.add(timer, forMode: .common)
         ticker = timer
+        let lid = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.lockIfLidClosed() }
+        }
+        RunLoop.main.add(lid, forMode: .common)
+        lidWatch = lid
     }
 
     private func tick() {
@@ -224,7 +233,6 @@ final class AwakeController: ObservableObject {
         if let reason = PowerState.cutoffReason(deadline: nil, minimumBattery: batteryThreshold) {
             return stop(reason: reason)
         }
-        lockIfLidClosed()
         if Date().timeIntervalSince(lastRenew) >= EspressoIDs.renewSeconds {
             lastRenew = Date()
             helper.renew { [weak self] ok in
@@ -244,16 +252,18 @@ final class AwakeController: ObservableObject {
 
     // MARK: Screen lock
 
-    /// In lid-closed mode, lock the screen once each time the lid closes with no display left on.
+    /// In lid-closed mode, lock the screen and turn the display off once each time the lid closes, unless an
+    /// external display is in use.
     private func lockIfLidClosed() {
         guard PowerState.lidClosed else {
             lockedForLidClosing = false
             return
         }
         guard lidActive, !lockedForLidClosing, UserDefaults.standard.bool(forKey: Prefs.lockOnLidClose),
-              ScreenLock.noDisplayAwake else { return }
+              !ScreenLock.externalDisplayAwake else { return }
         lockedForLidClosing = true
         let locked = ScreenLock.lock()
+        ScreenLock.displaysOff()
         Log.app.notice("lid closed: screen \(locked ? "locked" : "could not be locked", privacy: .public)")
     }
 

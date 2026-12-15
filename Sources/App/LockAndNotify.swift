@@ -21,14 +21,22 @@ enum ScreenLock {
         return lockFunction() == 0
     }
 
-    /// True when no display is showing anything: lid closed with no external display, or every display asleep.
-    /// With the lid closed and an external display on, the Mac is in use at a desk, so it is not locked.
-    static var noDisplayAwake: Bool {
+    /// True when an external display is on. With the lid closed, that means the Mac is in use at a desk, so it is
+    /// not locked. The built-in display does not count: with system sleep turned off, macOS keeps reporting it as
+    /// active and awake even with the lid closed.
+    static var externalDisplayAwake: Bool {
         var count: UInt32 = 0
-        guard CGGetActiveDisplayList(0, nil, &count) == .success else { return false }
+        guard CGGetActiveDisplayList(0, nil, &count) == .success else { return true }
         var displays = [CGDirectDisplayID](repeating: 0, count: Int(count))
-        guard CGGetActiveDisplayList(count, &displays, &count) == .success else { return false }
-        return displays.prefix(Int(count)).allSatisfy { CGDisplayIsAsleep($0) != 0 }
+        guard CGGetActiveDisplayList(count, &displays, &count) == .success else { return true }
+        return displays.prefix(Int(count)).contains { CGDisplayIsBuiltin($0) == 0 && CGDisplayIsAsleep($0) == 0 }
+    }
+
+    /// Turns the displays off; the Mac itself stays awake.
+    static func displaysOff() {
+        DispatchQueue.global(qos: .userInitiated).async {
+            PowerState.run("/usr/bin/pmset", ["displaysleepnow"])
+        }
     }
 }
 

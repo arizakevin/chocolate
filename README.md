@@ -53,8 +53,9 @@ Safety: lid-closed mode never leaves the Mac unable to sleep. Sleep comes back o
   30 seconds unless the app asserts it again.
 
 - **Screen lock:** with system sleep off, closing the lid only turns the display off and does not lock the Mac. So in
-  lid-closed mode Espresso locks the screen when the lid closes and no display is left on (not with an external
-  display in use). Work goes on behind the lock screen. Turn it off in Settings → Lock the screen when the lid closes.
+  lid-closed mode Espresso locks the screen and turns the display off (`pmset displaysleepnow`) within a second of the
+  lid closing, unless an external display is in use. (With sleep off, macOS keeps reporting the built-in display as on
+  under a closed lid, so Espresso goes by the lid state.) Work goes on behind the lock screen. Turn it off in Settings → Lock the screen when the lid closes.
   It uses the same private call as Control-Command-Q (`SACLockScreenImmediate` in `login.framework`).
 
 The app and the helper both check battery, temperature and the timer, so either one alone is enough. When lid-closed
