@@ -450,10 +450,10 @@ enum ClaudeCodeHooks {
     }
 
     static let snippet = """
-    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "~/.local/bin/chocolate agent start", "timeout": 5 }] }],
-    "Stop": [{ "hooks": [{ "type": "command", "command": "~/.local/bin/chocolate agent stop", "timeout": 5 }] }],
-    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "~/.local/bin/chocolate agent stop", "timeout": 5 }] }],
-    "Notification": [{ "hooks": [{ "type": "command", "command": "~/.local/bin/chocolate agent idle", "timeout": 5 }] }]
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "/Applications/Chocolate.app/Contents/Resources/chocolate agent start", "timeout": 5 }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "/Applications/Chocolate.app/Contents/Resources/chocolate agent stop", "timeout": 5 }] }],
+    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "/Applications/Chocolate.app/Contents/Resources/chocolate agent stop", "timeout": 5 }] }],
+    "Notification": [{ "hooks": [{ "type": "command", "command": "/Applications/Chocolate.app/Contents/Resources/chocolate agent idle", "timeout": 5 }] }]
     """
 
     static func copyToPasteboard() {
