@@ -29,7 +29,7 @@ Sparkle's tools (`generate_keys`, `sign_update`) come with the Swift package, un
 5. Homebrew: copy `build/chocolate.rb` (written by `release.sh`) to `Casks/chocolate.rb` in the public tap repo
    `arizakevin/homebrew-tap`, commit and push, then delete `build/chocolate.rb`. The first time, create the tap:
    `gh repo create arizakevin/homebrew-tap --public` with a `Casks/` folder and a short README. ScrollFlip and
-   Pairclock casks go in the same tap. Check it with `brew install --cask arizakevin/tap/chocolate` on a clean Mac
+   Timeglade casks go in the same tap. Check it with `brew install --cask arizakevin/tap/chocolate` on a clean Mac
    account. Sparkle updates the app itself (`auto_updates true`), so brew doesn't fight it.
 
 `./release.sh 1.0.0 --local` does steps 2's build and notarization without uploading, for a dry run. Delete
