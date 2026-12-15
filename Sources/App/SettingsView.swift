@@ -110,16 +110,6 @@ struct SettingsView: View {
             }
         }
 
-        Section {
-            Link("Star Chocolate on GitHub", destination: URL(string: "https://github.com/arizakevin/chocolate")!)
-            Link("Sponsor on GitHub", destination: URL(string: "https://github.com/sponsors/arizakevin")!)
-            Link("Support my work on Ko-fi", destination: URL(string: "https://ko-fi.com/kevinariza")!)
-        } header: {
-            Text("Support")
-        } footer: {
-            Text("Chocolate is free and open source, made by Kevin Ariza.")
-                .font(.caption).foregroundStyle(.secondary)
-        }
 
         Section {
             Button("Quit Chocolate") { NSApp.terminate(nil) }
@@ -148,7 +138,7 @@ struct SettingsView: View {
         }
 
         Section("Enjoying Chocolate?") {
-            Text("If Chocolate kept your Mac awake through a long upload, a late build or a Claude Code marathon, you can buy me a chocolate. It keeps these little tools free and growing.")
+            Text("If Chocolate kept your Mac awake through a long upload, a late build or your agents working through the night, you can buy me a chocolate. It keeps these little tools free and growing.")
                 .font(.callout)
             Link(destination: Links.kofi) { Label("Buy Me a Chocolate on Ko-fi", systemImage: "cup.and.saucer.fill") }
             Link(destination: Links.sponsor) { Label("Sponsor on GitHub", systemImage: "heart") }
@@ -167,7 +157,9 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Sitekeep")
                     Text("Your bookmarks and web apps, one keystroke away. On the App Store for Mac, iPhone and iPad.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption)
+                        .foregroundStyle(Color(nsColor: .secondaryLabelColor))
+                        .multilineTextAlignment(.leading)
                 }
             }
             Link(destination: Links.tools) { Label("More Free Mac Tools", systemImage: "square.grid.2x2") }
