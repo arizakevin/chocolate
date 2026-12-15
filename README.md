@@ -1,0 +1,100 @@
+# Espresso
+
+A macOS menu bar app that keeps the Mac awake, like Caffeine, and can also keep it awake **with the lid closed** and
+no display attached, like Amphetamine with its helper. Built for long jobs such as a photo backup that must not stop
+when the MacBook goes in a bag. SwiftUI and AppKit, macOS 14 or later, no dependencies. It follows the
+[App patterns](../README.md#app-patterns) of the MacUtilities apps.
+
+## Use
+
+- **Click** the cup to keep the Mac awake until you click again.
+- **Right-click** (or Control/Option-click) for the menu: keep awake until turned off, for 1, 4 or 12 hours, or until
+  a time; **Keep Awake with Lid Closed**; Settings; Quit.
+- Icon: outline cup = off, filled cup = awake (no idle sleep), steaming cup = awake with the lid closed (system sleep off).
+
+Keeping awake holds an `IOPMAssertion` (PreventUserIdleSystemSleep, plus PreventUserIdleDisplaySleep unless
+"Keep the display on too" is off in Settings), as Caffeine does. It shows in `pmset -g assertions` as
+"Espresso keeps the Mac awake".
+
+## Lid-closed mode
+
+Closing the lid sleeps a Mac whatever assertions say, unless system sleep is turned off: `pmset -a disablesleep 1`.
+That needs root, so Espresso has a small privileged helper, `EspressoHelper`, a launchd daemon registered with
+`SMAppService.daemon`. The app turns sleep off and on through it over XPC; the helper does nothing else.
+
+**Install the helper once:** Settings → Lid-closed mode → **Install Helper…**, then turn Espresso on under
+System Settings → General → Login Items & Extensions → Allow in the Background. Settings shows when it is allowed.
+**Remove Helper** in Settings unregisters it.
+
+Safety: lid-closed mode never leaves the Mac unable to sleep. Sleep comes back on when
+
+- the battery drops below a threshold (default 20%, set in Settings) while unplugged;
+- the Mac's thermal state reaches serious or critical;
+- the timer ends;
+- you turn it off, or Espresso quits, crashes or hangs: the helper clears the setting when the app's XPC connection
+  closes, and when the app stops renewing its 90-second lease (it renews every 20 seconds);
+- the helper stops, and at every helper start (also at boot): a setting left on from before is cleared after
+  30 seconds unless the app asserts it again.
+
+The app and the helper both check battery, temperature and the timer, so either one alone is enough. When lid-closed
+mode stops by itself while the lid is closed, the helper puts the Mac to sleep (`pmset sleepnow`). Turning it off
+yourself does not.
+
+Note: the helper treats any "sleep disabled" setting it finds at start as stale, also one you set by hand with
+`pmset`.
+
+Security: the helper accepts only connections from code signed as `local.espresso.app` with an Apple certificate of
+the same team as the helper itself (`NSXPCConnection.setCodeSigningRequirement`); the app checks the helper the same
+way. An ad-hoc signed build cannot use lid-closed mode.
+
+## Links
+
+For Shortcuts or scripts (`open "espresso://on?for=4h&lid=1"`):
+
+| Link | Does |
+|---|---|
+| `espresso://on` | keep awake until turned off |
+| `espresso://on?for=90m` (or `4h`) | keep awake for that long |
+| `espresso://on?until=23:30` | keep awake until that time (tomorrow if it has passed) |
+| `…&lid=1` / `…&lid=0` | also with the lid closed / not |
+| `espresso://off`, `espresso://toggle` | turn off, toggle |
+
+## Check it
+
+```bash
+pmset -g assertions | grep -i espresso
+```
+
+```bash
+pmset -g | grep -i sleepdisabled
+```
+
+`SleepDisabled 1` while lid-closed mode is on; the line shows `0` or is absent when it is off.
+
+Logs (app and helper):
+
+```bash
+/usr/bin/log show --last 1h --style compact --predicate 'subsystem BEGINSWITH "local.espresso"'
+```
+
+## Build and install
+
+```bash
+./install.sh
+```
+
+Builds a Release copy with Xcode (project generated from `project.yml` by `xcodegen`), signs it with the first
+Apple Development certificate, replaces `/Applications/Espresso.app`, deletes the build copy and starts it.
+`./install.sh --no-open` skips the start (use that when an agent runs it, then open Espresso from Finder or
+Spotlight). Each build gets a new build number; when the app finds the helper still running an older build, it asks
+it to restart so launchd runs the new one.
+
+Layout: `Sources/App` (menu bar app), `Sources/Helper` (daemon), `Sources/Shared` (XPC protocol, code-signing
+requirement, battery/thermal/lid/pmset readers), `Support/LaunchDaemons/local.espresso.helper.plist` (copied to
+`Contents/Library/LaunchDaemons`), `tools/make_icon.swift` (regenerates `Support/AppIcon.icns`).
+
+## Scope
+
+Like ScrollFlip, Espresso is mostly one switch, so it skips the setup window and global shortcuts. The first launch
+opens Settings once; opening the app again opens Settings. It keeps the rest of the shared patterns: one running copy,
+Settings centered on the screen with the pointer, `.notice` logging, and the install script.

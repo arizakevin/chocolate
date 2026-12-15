@@ -1,0 +1,75 @@
+name: Espresso
+options:
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_HARDENED_RUNTIME: YES
+    MARKETING_VERSION: "1.0"
+    # install.sh passes a timestamp, so the app can tell when the running helper is an older build.
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  # Privileged helper: a launchd daemon registered with SMAppService.daemon. It runs as root and only
+  # sets and clears the system "sleep disabled" power setting (pmset disablesleep) for the Espresso app.
+  EspressoHelper:
+    type: tool
+    platform: macOS
+    sources: [Sources/Helper, Sources/Shared]
+    settings:
+      base:
+        PRODUCT_NAME: EspressoHelper
+        PRODUCT_BUNDLE_IDENTIFIER: local.espresso.helper
+        INFOPLIST_FILE: Support/Helper-Info.plist
+        CREATE_INFOPLIST_SECTION_IN_BINARY: YES
+        SKIP_INSTALL: YES
+  Espresso:
+    type: application
+    platform: macOS
+    sources:
+      - Sources/App
+      - Sources/Shared
+      - path: Support/AppIcon.icns
+        buildPhase: resources
+      - path: Support/LaunchDaemons/local.espresso.helper.plist
+        buildPhase:
+          copyFiles:
+            destination: wrapper
+            subpath: Contents/Library/LaunchDaemons
+    dependencies:
+      - target: EspressoHelper
+        embed: true
+        codeSign: true
+        copy:
+          destination: executables
+    info:
+      path: Support/Info.plist
+      properties:
+        CFBundleDisplayName: Espresso
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleIconFile: AppIcon
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        LSUIElement: true
+        NSHumanReadableCopyright: Keeps the Mac awake.
+        CFBundleURLTypes:
+          - CFBundleURLName: local.espresso.app
+            CFBundleURLSchemes: [espresso]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.espresso.app
+        PRODUCT_NAME: Espresso
+        ENABLE_APP_SANDBOX: NO
+schemes:
+  Espresso:
+    build:
+      targets:
+        Espresso: all
+        EspressoHelper: all
+    run:
+      config: Debug

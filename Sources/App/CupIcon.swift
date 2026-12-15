@@ -1,0 +1,50 @@
+import AppKit
+
+/// The menu bar icon, drawn so every state uses the same cup (no saucer):
+/// off = empty outline cup; awake = full cup with steam; lid-closed = full cup with steam and a dot.
+enum CupIcon {
+    static func image(for state: AwakeState) -> NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+            NSColor.black.set()
+            let bowl = NSBezierPath()
+            bowl.move(to: NSPoint(x: 2, y: 10.5))
+            bowl.line(to: NSPoint(x: 13, y: 10.5))
+            bowl.curve(to: NSPoint(x: 7.5, y: 2.5), controlPoint1: NSPoint(x: 13, y: 5.8), controlPoint2: NSPoint(x: 10.6, y: 2.5))
+            bowl.curve(to: NSPoint(x: 2, y: 10.5), controlPoint1: NSPoint(x: 4.4, y: 2.5), controlPoint2: NSPoint(x: 2, y: 5.8))
+            bowl.close()
+            bowl.lineWidth = 1.4
+            bowl.lineJoinStyle = .round
+            bowl.stroke()
+            if state != .off { bowl.fill() }
+
+            let handle = NSBezierPath()
+            handle.move(to: NSPoint(x: 12.7, y: 9.6))
+            handle.curve(to: NSPoint(x: 11.6, y: 5.4), controlPoint1: NSPoint(x: 17.2, y: 10.2), controlPoint2: NSPoint(x: 16.4, y: 4.6))
+            handle.lineWidth = 1.4
+            handle.lineCapStyle = .round
+            handle.stroke()
+
+            if state != .off {
+                for x in [5.6, 9.4] {
+                    let steam = NSBezierPath()
+                    steam.move(to: NSPoint(x: x, y: 12.2))
+                    steam.curve(to: NSPoint(x: x, y: 16.6), controlPoint1: NSPoint(x: x - 1.6, y: 13.6), controlPoint2: NSPoint(x: x + 1.6, y: 15.2))
+                    steam.lineWidth = 1.2
+                    steam.lineCapStyle = .round
+                    steam.stroke()
+                }
+            }
+            if state == .lidClosed {
+                NSBezierPath(ovalIn: NSRect(x: 13.4, y: 13.4, width: 4.2, height: 4.2)).fill()
+            }
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = switch state {
+        case .off: "Espresso: off"
+        case .awake: "Espresso: keeping the Mac awake"
+        case .lidClosed: "Espresso: keeping the Mac awake, also with the lid closed"
+        }
+        return image
+    }
+}

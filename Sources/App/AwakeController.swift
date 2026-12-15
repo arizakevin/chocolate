@@ -1,0 +1,236 @@
+import AppKit
+import IOKit.pwr_mgt
+
+enum AwakeState {
+    case off, awake, lidClosed
+}
+
+/// Keeps the Mac awake: an IOPMAssertion against idle sleep, and with lid-closed mode the helper's
+/// "sleep disabled" setting. Watches the timer, the battery and the temperature.
+@MainActor
+final class AwakeController: ObservableObject {
+    static let shared = AwakeController()
+
+    @Published private(set) var isActive = false
+    @Published private(set) var endsAt: Date?
+    /// The helper confirmed that system sleep is disabled for this session.
+    @Published private(set) var lidActive = false
+    @Published private(set) var lidStarting = false
+    /// The last thing worth telling: why a session stopped by itself, or why lid-closed mode did not start.
+    @Published private(set) var notice: String?
+    @Published private(set) var lidClosedWanted = UserDefaults.standard.bool(forKey: Prefs.lidClosed)
+
+    let helper = HelperClient()
+    var showSettings: (() -> Void)?
+
+    private var assertions: [IOPMAssertionID] = []
+    private var ticker: Timer?
+    private var lastRenew = Date.distantPast
+    private var thermalObserver: NSObjectProtocol?
+
+    private init() {
+        helper.onConnectionLost = { [weak self] in
+            guard let self, self.lidActive else { return }
+            // The helper restarted (it then clears the setting): assert it again.
+            self.lidActive = false
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.applyLidMode() }
+        }
+        thermalObserver = NotificationCenter.default.addObserver(
+            forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.tick() }
+        }
+    }
+
+    var state: AwakeState { !isActive ? .off : (lidActive ? .lidClosed : .awake) }
+
+    var batteryThreshold: Int {
+        let value = UserDefaults.standard.integer(forKey: Prefs.batteryThreshold)
+        return value > 0 ? value : 20
+    }
+
+    var statusLine: String {
+        guard isActive else { return "Off: the Mac sleeps as usual" }
+        let what = lidActive ? "Awake, also with the lid closed" : (lidStarting ? "Awake (starting lid-closed mode…)" : "Awake")
+        guard let endsAt else { return "\(what), until turned off" }
+        return "\(what), until \(Self.format(endsAt))"
+    }
+
+    // MARK: Sessions
+
+    func toggle() {
+        if isActive { stop() } else { start(until: nil) }
+    }
+
+    func start(until end: Date?) {
+        notice = nil
+        if !isActive { createAssertions() }
+        isActive = true
+        endsAt = end
+        startTicking()
+        Log.app.notice("awake on, until \(end.map(Self.format) ?? "turned off", privacy: .public)")
+        applyLidMode()
+    }
+
+    /// Ends the session. `reason` is set when it ended by itself (timer, battery, heat).
+    func stop(reason: String? = nil) {
+        guard isActive else { return }
+        releaseAssertions()
+        isActive = false
+        endsAt = nil
+        ticker?.invalidate()
+        ticker = nil
+        if lidActive || lidStarting { disableLid() }
+        lidStarting = false
+        if let reason {
+            notice = "Stopped at \(Self.format(Date())): \(reason)."
+            Log.app.notice("awake off: \(reason, privacy: .public)")
+        } else {
+            notice = nil
+            Log.app.notice("awake off")
+        }
+    }
+
+    func setLidClosedWanted(_ wanted: Bool) {
+        if wanted && !helper.isEnabled {
+            helper.refresh()
+            if !helper.isEnabled {
+                notice = "Lid-closed mode needs Espresso's helper. Install it in Settings."
+                showSettings?()
+                return
+            }
+        }
+        lidClosedWanted = wanted
+        UserDefaults.standard.set(wanted, forKey: Prefs.lidClosed)
+        if wanted { notice = nil }
+        if isActive { applyLidMode() }
+    }
+
+    /// Called when the "keep the display on" setting changes.
+    func displaySettingChanged() {
+        guard isActive else { return }
+        releaseAssertions()
+        createAssertions()
+    }
+
+    func batteryThresholdChanged() {
+        if lidActive { applyLidMode() }  // sends the new floor to the helper
+    }
+
+    /// Quitting: turn everything off before the process ends.
+    func shutdown() {
+        releaseAssertions()
+        if lidActive || lidStarting || lidClosedWanted { helper.disableAndWait() }
+    }
+
+    // MARK: Lid-closed mode
+
+    private func applyLidMode() {
+        guard isActive else { return }
+        guard lidClosedWanted else {
+            if lidActive || lidStarting { disableLid() }
+            return
+        }
+        guard helper.isEnabled else {
+            notice = "Lid-closed mode needs Espresso's helper. Install it in Settings."
+            return
+        }
+        lidStarting = true
+        helper.enable(deadline: endsAt, minimumBattery: batteryThreshold) { [weak self] ok, reason in
+            guard let self else { return }
+            self.lidStarting = false
+            guard self.isActive, self.lidClosedWanted else {
+                // Turned off while the request was on its way.
+                if ok { self.helper.disable { _ in } }
+                return
+            }
+            self.lidActive = ok
+            self.lastRenew = Date()
+            if !ok {
+                self.notice = "Lid-closed mode did not start: \(reason ?? "unknown reason")."
+                Log.app.notice("lid-closed mode did not start: \(reason ?? "", privacy: .public)")
+            } else {
+                Log.app.notice("lid-closed mode on")
+            }
+        }
+    }
+
+    private func disableLid() {
+        lidActive = false
+        helper.disable { ok in
+            if !ok { Log.app.error("the helper did not confirm that sleep is back on") }
+        }
+    }
+
+    // MARK: Watching
+
+    private func startTicking() {
+        guard ticker == nil else { return }
+        let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.tick() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        ticker = timer
+    }
+
+    private func tick() {
+        guard isActive else { return }
+        if let endsAt, Date() >= endsAt { return stop(reason: "the timer ended") }
+        guard lidActive else { return }
+        // The safety cut-offs for lid-closed mode end the whole session, so the Mac can sleep again.
+        if let reason = PowerState.cutoffReason(deadline: nil, minimumBattery: batteryThreshold) {
+            return stop(reason: reason)
+        }
+        if Date().timeIntervalSince(lastRenew) >= EspressoIDs.renewSeconds {
+            lastRenew = Date()
+            helper.renew { [weak self] ok in
+                guard let self, !ok, self.lidActive else { return }
+                // The helper no longer holds it for us: either it cut off by itself, or it restarted.
+                self.helper.status { _, _, cutoff in
+                    if let cutoff {
+                        self.stop(reason: cutoff)
+                    } else {
+                        self.lidActive = false
+                        self.applyLidMode()
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: Assertions
+
+    private func createAssertions() {
+        var types = ["PreventUserIdleSystemSleep"]
+        if UserDefaults.standard.bool(forKey: Prefs.keepDisplayOn) { types.append("PreventUserIdleDisplaySleep") }
+        for type in types {
+            var id = IOPMAssertionID(0)
+            let result = IOPMAssertionCreateWithName(type as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn),
+                                                     "Espresso keeps the Mac awake" as CFString, &id)
+            if result == kIOReturnSuccess {
+                assertions.append(id)
+            } else {
+                Log.app.error("could not create \(type, privacy: .public): \(result)")
+            }
+        }
+    }
+
+    private func releaseAssertions() {
+        for id in assertions { IOPMAssertionRelease(id) }
+        assertions.removeAll()
+    }
+
+    // MARK: Time
+
+    nonisolated static func format(_ date: Date) -> String {
+        let sameDay = Calendar.current.isDateInToday(date)
+        return date.formatted(sameDay ? .dateTime.hour().minute() : .dateTime.weekday(.abbreviated).hour().minute())
+    }
+
+    /// The next time the clock shows hour:minute (today, or tomorrow if it has passed).
+    nonisolated static func nextOccurrence(hour: Int, minute: Int, after now: Date = Date()) -> Date? {
+        var components = DateComponents()
+        components.hour = hour
+        components.minute = minute
+        return Calendar.current.nextDate(after: now, matching: components, matchingPolicy: .nextTime)
+    }
+}
