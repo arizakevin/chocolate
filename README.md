@@ -33,7 +33,7 @@ In lid-closed mode, sleep comes back on when the battery runs low, the Mac gets 
 
 ## Build it yourself
 
-You need Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen). Lid-closed mode also needs an Apple Development certificate.
+You need Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen). Lid-closed mode also needs an Apple Development certificate.
 
 ```bash
 ./install.sh

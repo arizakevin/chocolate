@@ -40,7 +40,8 @@ targets:
     sources:
       - Sources/App
       - Sources/Shared
-      - path: Support/AppIcon.icns
+      # The app icon; open it in Icon Composer to change it. Building needs Xcode 26 or later.
+      - path: Support/AppIcon.icon
         buildPhase: resources
       # The `chocolate` command; install.sh links ~/.local/bin/chocolate to it.
       - path: Support/chocolate
@@ -64,6 +65,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleIconFile: AppIcon
+        CFBundleIconName: AppIcon
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         LSUIElement: true
         NSHumanReadableCopyright: Keeps the Mac awake.

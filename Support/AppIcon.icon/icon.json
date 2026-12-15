@@ -1,0 +1,175 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "srgb:0.76078,0.47843,0.28235,1.00000",
+          "srgb:0.29804,0.13333,0.07059,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.5,
+            "y": 0
+          },
+          "stop": {
+            "x": 0.5,
+            "y": 1
+          }
+        }
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.35294,0.20784,0.12549,1.00000",
+          "srgb:0.10980,0.04706,0.02353,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.5,
+            "y": 0
+          },
+          "stop": {
+            "x": 0.5,
+            "y": 1
+          }
+        }
+      }
+    }
+  ],
+  "groups": [
+    {
+      "name": "chocolate",
+      "layers": [
+        {
+          "image-name": "chocolate.svg",
+          "name": "chocolate",
+          "glass": true,
+          "fill": "none",
+          "position": {
+            "scale": 1.18,
+            "translation-in-points": [
+              32,
+              -68
+            ]
+          }
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "mug",
+      "layers": [
+        {
+          "image-name": "mug.svg",
+          "name": "mug",
+          "glass": true,
+          "fill": "none",
+          "position": {
+            "scale": 1.18,
+            "translation-in-points": [
+              32,
+              -68
+            ]
+          }
+        },
+        {
+          "image-name": "handle.svg",
+          "name": "handle",
+          "glass": true,
+          "fill": "none",
+          "position": {
+            "scale": 1.18,
+            "translation-in-points": [
+              32,
+              -68
+            ]
+          }
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.6
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "bar",
+      "layers": [
+        {
+          "image-name": "bar.svg",
+          "name": "bar",
+          "glass": true,
+          "fill": "none",
+          "position": {
+            "scale": 1.18,
+            "translation-in-points": [
+              32,
+              -68
+            ]
+          }
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.6
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "light",
+      "layers": [
+        {
+          "image-name": "mug-shadow.svg",
+          "name": "mug-shadow",
+          "glass": false,
+          "fill": "none",
+          "position": {
+            "scale": 1.18,
+            "translation-in-points": [
+              32,
+              -68
+            ]
+          }
+        },
+        {
+          "image-name": "light.svg",
+          "name": "light",
+          "glass": false,
+          "fill": "none"
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}

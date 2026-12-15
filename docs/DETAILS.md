@@ -191,4 +191,4 @@ it to restart so launchd runs the new one.
 
 Layout: `Sources/App` (menu bar app), `Sources/Helper` (daemon), `Sources/Shared` (XPC protocol, code-signing
 requirement, battery/thermal/lid/pmset readers), `Support/LaunchDaemons/com.chelonelabs.chocolate.helper.plist` (copied to
-`Contents/Library/LaunchDaemons`), `tools/make_icon.swift` (regenerates `Support/AppIcon.icns`).
+`Contents/Library/LaunchDaemons`), `Support/AppIcon.icon` (the app icon, made with Icon Composer).
