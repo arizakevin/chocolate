@@ -66,7 +66,21 @@ codesign --verify --deep --strict "$APP"
 
 echo "Notarizing (usually a few minutes)…"
 ditto -c -k --keepParent "$APP" "$OUT/notarize.zip"
-xcrun notarytool submit "$OUT/notarize.zip" --keychain-profile "$NOTARY_PROFILE" --wait
+SUBMISSION=$(xcrun notarytool submit "$OUT/notarize.zip" --keychain-profile "$NOTARY_PROFILE" --output-format json | sed -n 's/.*"id" *: *"\([^"]*\)".*/\1/p')
+[[ -n "$SUBMISSION" ]] || { echo "Notarization upload failed." >&2; exit 1; }
+echo "Submission $SUBMISSION"
+# Apple can take from minutes to over half an hour. A dropped connection doesn't cancel the submission, so keep
+# waiting on the same one (up to 5 tries) instead of starting over.
+for attempt in {1..5}; do
+  STATUS=$(xcrun notarytool wait "$SUBMISSION" --keychain-profile "$NOTARY_PROFILE" --timeout 45m --output-format json 2>/dev/null \
+    | sed -n 's/.*"status" *: *"\([^"]*\)".*/\1/p') || true
+  [[ -n "$STATUS" ]] && break
+  echo "Lost the connection while waiting (try $attempt); waiting again…"; sleep 30
+done
+if [[ "$STATUS" != "Accepted" ]]; then
+  echo "Notarization ended with status '${STATUS:-unknown}'. Log: xcrun notarytool log $SUBMISSION --keychain-profile $NOTARY_PROFILE" >&2
+  exit 1
+fi
 xcrun stapler staple "$APP"
 spctl --assess --type execute -vv "$APP"
 rm "$OUT/notarize.zip"
