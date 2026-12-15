@@ -40,6 +40,14 @@ turn a session off while one holds, Espresso stays off until they have all ended
 Automatic sessions only stop idle sleep, unless "Automatic sessions also keep awake with the lid closed" is on, so
 being plugged in never quietly turns off lid-close sleep.
 
+### Resume after a restart
+
+With Settings → General → Resume after a restart (and Launch at login) on, a session that is running when the Mac
+shuts down, restarts or logs out starts again at the next login: until turned off, until the same time, or until the
+network is quiet (counting again from the start). A timer that has run out is not resumed, nor a session waiting for
+a process. Quitting Espresso yourself, or turning the session off, ends it for good. Lid-closed mode comes back after
+login, never before: at boot the helper still clears any leftover setting.
+
 ### History
 
 Settings → History lists the last sessions: when they started, how long they lasted, how they ran, whether lid-closed

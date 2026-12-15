@@ -48,6 +48,8 @@ final class AwakeController: ObservableObject {
     private var sessionStart: Date?
     private var sessionHow = ""
     private var sessionUsedLid = false
+    /// Set when the Mac is shutting down, restarting or logging out: the saved session is then kept for the next launch.
+    private var poweringOff = false
 
     private init() {
         helper.onConnectionLost = { [weak self] in
@@ -65,6 +67,13 @@ final class AwakeController: ObservableObject {
             forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.lockIfLidClosed() }
         }
+        workspaceObservers.append(NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.willPowerOffNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in
+                self?.poweringOff = true
+                Log.app.notice("the Mac is shutting down, restarting or logging out")
+            }
+        })
         // Automatic sessions: check every 5 seconds, and straight away when apps or displays change.
         let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.checkAutomatic() }
@@ -135,6 +144,7 @@ final class AwakeController: ObservableObject {
         let until = automaticReason.map { "automatically " + $0 }
             ?? condition?.summary ?? "until " + (end.map(Self.format) ?? "turned off")
         sessionHow = until
+        saveSession()
         Log.app.notice("awake on, \(until, privacy: .public)")
         applyLidMode()
     }
@@ -150,6 +160,7 @@ final class AwakeController: ObservableObject {
     private func end(reason: String?, history: String, notify: Bool) {
         guard isActive else { return }
         recordSession(ended: history)
+        UserDefaults.standard.removeObject(forKey: Prefs.savedSession)
         automaticReason = nil
         releaseAssertions()
         isActive = false
@@ -202,7 +213,9 @@ final class AwakeController: ObservableObject {
 
     /// Quitting: turn everything off before the process ends.
     func shutdown() {
-        if isActive { recordSession(ended: "Espresso quit") }
+        if isActive { recordSession(ended: poweringOff ? "the Mac shut down or restarted" : "Espresso quit") }
+        // Quitting Espresso yourself ends the session for good; a shutdown or restart keeps it for the next launch.
+        if !poweringOff { UserDefaults.standard.removeObject(forKey: Prefs.savedSession) }
         releaseAssertions()
         if lidActive || lidStarting || lidClosedWanted { helper.disableAndWait() }
     }
@@ -330,6 +343,53 @@ final class AwakeController: ObservableObject {
             automaticReason = reason
             sessionHow = "automatically " + reason
         }
+    }
+
+    // MARK: Resume after restart
+
+    /// Saves a manual session that can be resumed: until turned off, until a time, or until the network is quiet.
+    /// Sessions that wait for a process are not saved, since the process is gone after a restart.
+    private func saveSession() {
+        var saved: [String: Any]?
+        if automaticReason != nil {
+            saved = nil
+        } else if let endCondition {
+            if case .networkQuiet(let minutes) = endCondition { saved = ["quiet": minutes] }
+        } else if let endsAt {
+            saved = ["until": endsAt.timeIntervalSince1970]
+        } else {
+            saved = [:]
+        }
+        if let saved {
+            UserDefaults.standard.set(saved, forKey: Prefs.savedSession)
+        } else {
+            UserDefaults.standard.removeObject(forKey: Prefs.savedSession)
+        }
+    }
+
+    /// At launch: resume the session that was running when the Mac shut down or restarted, if that setting is on.
+    func resumeSavedSession() {
+        let defaults = UserDefaults.standard
+        guard let saved = defaults.dictionary(forKey: Prefs.savedSession) else { return }
+        guard defaults.bool(forKey: Prefs.resumeAfterRestart), !isActive else {
+            defaults.removeObject(forKey: Prefs.savedSession)
+            return
+        }
+        if let minutes = saved["quiet"] as? Int {
+            start(until: nil, condition: .networkQuiet(minutes: minutes))
+        } else if let until = saved["until"] as? Double {
+            let end = Date(timeIntervalSince1970: until)
+            guard end > Date() else {
+                defaults.removeObject(forKey: Prefs.savedSession)
+                Log.app.notice("not resumed: its timer ended at \(Self.format(end), privacy: .public)")
+                return
+            }
+            start(until: end)
+        } else {
+            start(until: nil)
+        }
+        notice = "Resumed after a restart."
+        Log.app.notice("resumed the session from before the restart")
     }
 
     // MARK: History

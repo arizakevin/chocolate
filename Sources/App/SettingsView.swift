@@ -10,6 +10,7 @@ struct SettingsView: View {
     @AppStorage(Prefs.autoOnPower) private var autoOnPower = false
     @AppStorage(Prefs.autoExternalDisplay) private var autoExternalDisplay = false
     @AppStorage(Prefs.autoLidClosed) private var autoLidClosed = false
+    @AppStorage(Prefs.resumeAfterRestart) private var resumeAfterRestart = false
     @State private var autoApps: [String] = UserDefaults.standard.stringArray(forKey: Prefs.autoApps) ?? []
     @AppStorage(Prefs.keepDisplayOn) private var keepDisplayOn = true
     @AppStorage(Prefs.batteryThreshold) private var batteryThreshold = 20
@@ -28,6 +29,11 @@ struct SettingsView: View {
             Section("General") {
                 Toggle("Launch at login", isOn: Binding(get: { launchAtLogin }, set: setLaunchAtLogin))
                 if let loginError { Text(loginError).font(.caption).foregroundStyle(.orange) }
+                Toggle("Resume after a restart", isOn: $resumeAfterRestart)
+                Text(launchAtLogin
+                     ? "A session running when the Mac shuts down or restarts starts again when you log in, with the same end and lid-closed setting. A timer that ran out, or a session waiting for a process, is not resumed. Quitting Espresso yourself ends it for good."
+                     : "Needs “Launch at login” on, so Espresso is running after the restart.")
+                    .font(.caption).foregroundStyle(launchAtLogin ? Color.secondary : Color.orange)
                 Toggle("Keep the display on too", isOn: $keepDisplayOn)
                     .onChange(of: keepDisplayOn) { awake.displaySettingChanged() }
                 Toggle("Show the time left in the menu bar", isOn: $showTimeLeft)

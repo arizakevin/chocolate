@@ -20,12 +20,15 @@ enum Prefs {
     static let autoLidClosed = "autoLidClosed"
     /// The status line, for `espresso status`.
     static let currentStatus = "currentStatus"
+    static let resumeAfterRestart = "resumeAfterRestart"
+    /// The running manual session, for resuming it after a restart: ["until": seconds since 1970] or ["quiet": minutes].
+    static let savedSession = "savedSession"
 
     static func register() {
         UserDefaults.standard.register(defaults: [
             lidClosed: false, keepDisplayOn: true, batteryThreshold: 20,
             lockOnLidClose: true, notifyOnStop: true, showTimeLeft: true,
-            autoOnPower: false, autoExternalDisplay: false, autoLidClosed: false,
+            autoOnPower: false, autoExternalDisplay: false, autoLidClosed: false, resumeAfterRestart: false,
         ])
     }
 }
@@ -42,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         awake.showSettings = { [weak self] in self?.settings.show() }
         statusItem = StatusItemController(awake: awake)
         awake.helper.refresh()
+        awake.resumeSavedSession()
         Log.app.notice("launched, helper status \(awake.helper.statusName, privacy: .public)")
         // The first launch opens Settings once, so the icon is easy to find even behind the notch.
         if !UserDefaults.standard.bool(forKey: Prefs.settingsShownOnce) {
