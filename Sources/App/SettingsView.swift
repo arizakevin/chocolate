@@ -3,7 +3,32 @@ import Combine
 import ServiceManagement
 import UserNotifications
 
+enum SettingsTab: Int, CaseIterable {
+    case general, lidClosed, automatic, history
+
+    var title: String {
+        switch self {
+        case .general: "General"
+        case .lidClosed: "Lid Closed"
+        case .automatic: "Automatic"
+        case .history: "History"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .general: "gearshape"
+        case .lidClosed: "laptopcomputer"
+        case .automatic: "wand.and.stars"
+        case .history: "clock.arrow.circlepath"
+        }
+    }
+}
+
+/// One tab of the Settings window (toolbar tabs, like Sitekeep's), each a short grouped form.
 struct SettingsView: View {
+    let tab: SettingsTab
+    let openSetup: () -> Void
     @ObservedObject var awake: AwakeController
     @ObservedObject var helper: HelperClient
     @ObservedObject var history = SessionHistory.shared
@@ -25,130 +50,98 @@ struct SettingsView: View {
     @State private var notificationsBlocked = false
     /// Bundle IDs of the apps open now, refreshed with the rest every 2 seconds.
     @State private var openApps: Set<String> = []
+    @State private var hooks = ClaudeCodeHooks.State.noClaudeCode
+    @State private var copiedHooks = false
     private let poll = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     var body: some View {
         Form {
-            Section("General") {
-                Toggle("Launch at login", isOn: Binding(get: { launchAtLogin }, set: setLaunchAtLogin))
-                if let loginError { Text(loginError).font(.caption).foregroundStyle(.orange) }
-                Toggle("Resume after a restart", isOn: $resumeAfterRestart)
-                Text(launchAtLogin
-                     ? "A session running when the Mac shuts down or restarts starts again when you log in, with the same end and lid-closed setting. A timer that ran out, or a session waiting for a process, is not resumed. Quitting Chocolate yourself ends it for good."
-                     : "Needs “Launch at login” on, so Chocolate is running after the restart.")
-                    .font(.caption).foregroundStyle(launchAtLogin ? Color.secondary : Color.orange)
-                Toggle("Keep the display on too", isOn: $keepDisplayOn)
-                    .onChange(of: keepDisplayOn) { awake.displaySettingChanged() }
-                Toggle("Show the time left in the menu bar", isOn: $showTimeLeft)
-                Toggle("Notify me when Chocolate turns off by itself", isOn: $notifyOnStop)
-                    .onChange(of: notifyOnStop) { if notifyOnStop { Notifier.shared.requestPermissionIfNeeded() } }
-                if notifyOnStop && notificationsBlocked {
-                    HStack {
-                        Text("Notifications are turned off for Chocolate in System Settings.")
-                            .font(.caption).foregroundStyle(.orange)
-                        Button("Open Notifications") {
-                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!)
-                        }
-                    }
-                }
-                Text("Click the cup in the menu bar to keep the Mac awake, and again to stop. Right-click it for durations, “until an app quits”, “until the network is quiet” and lid-closed mode.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-
-            Section("Lid-closed mode") {
-                Text("Keeps the Mac awake with the lid closed, even without a display, for example to finish an upload in a bag. It turns off system sleep, which needs a small helper that runs as administrator. You approve it once in System Settings.")
-                    .font(.caption).foregroundStyle(.secondary)
-                LabeledContent("Helper") {
-                    HStack(spacing: 6) {
-                        Image(systemName: helperSymbol).foregroundStyle(helperColor)
-                        Text(helperText)
-                    }
-                }
-                helperButtons
-                if let error = helper.lastError { Text(error).font(.caption).foregroundStyle(.orange) }
-                Toggle("Keep awake with lid closed", isOn: Binding(
-                    get: { awake.lidClosedWanted }, set: { awake.setLidClosedWanted($0) }))
-                    .disabled(!helper.isEnabled)
-                Toggle("Lock the screen when the lid closes", isOn: $lockOnLidClose)
-                    .disabled(!ScreenLock.isAvailable)
-                Text(ScreenLock.isAvailable
-                     ? "With sleep turned off, closing the lid only turns the display off, so the Mac stays unlocked. Locking does not stop uploads or other work. Not done with an external display on."
-                     : "This version of macOS does not let Chocolate lock the screen.")
-                    .font(.caption).foregroundStyle(.secondary)
-                Stepper("Stop when the battery drops below \(batteryThreshold)%", value: $batteryThreshold, in: 5...50, step: 5)
-                    .onChange(of: batteryThreshold) { awake.batteryThresholdChanged() }
-                Text("Lid-closed mode also stops when the Mac gets too hot, when the timer ends, and when Chocolate quits or crashes. If it stops by itself while the lid is closed, the Mac goes to sleep.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-
-            Section("Turn On Automatically") {
-                Text("Standing rules: Chocolate keeps the Mac awake by itself whenever one of these holds, now and later, and stops when none does. A session you start yourself always comes first. If you turn Chocolate off while a rule holds, rules pause until it ends. For a one-time session, use Until an App Quits in the menu.")
-                    .font(.caption).foregroundStyle(.secondary)
-                Toggle("While Claude Code is working", isOn: $autoAgents)
-                    .onChange(of: autoAgents) { awake.automaticSettingsChanged() }
-                Text("From a prompt until Claude Code finishes its turn, not while it waits for you. Needs Chocolate's Claude Code hooks; see the README.")
-                    .font(.caption).foregroundStyle(.secondary)
-                Toggle("While on the power adapter", isOn: $autoOnPower)
-                    .onChange(of: autoOnPower) { awake.automaticSettingsChanged() }
-                Toggle("While an external display is connected", isOn: $autoExternalDisplay)
-                    .onChange(of: autoExternalDisplay) { awake.automaticSettingsChanged() }
-                LabeledContent("While these apps are open") {
-                    Button("Add App…", action: addAutoApp)
-                }
-                ForEach(autoApps, id: \.self) { bundleID in
-                    HStack(spacing: 8) {
-                        Image(nsImage: appIcon(bundleID))
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(AutoTriggers.appName(for: bundleID))
-                            Text(appState(bundleID).text).font(.caption).foregroundStyle(appState(bundleID).color)
-                        }
-                        Spacer()
-                        Button("Remove") { setAutoApps(autoApps.filter { $0 != bundleID }) }
-                            .buttonStyle(.borderless)
-                    }
-                }
-                Toggle("Automatic sessions also keep awake with the lid closed", isOn: $autoLidClosed)
-                    .onChange(of: autoLidClosed) { awake.automaticSettingsChanged() }
-                    .disabled(!awake.lidClosedWanted)
-                Text(awake.lidClosedWanted
-                     ? "Off: automatic sessions only stop idle sleep, and closing the lid sleeps the Mac."
-                     : "Needs “Keep awake with lid closed” on.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-
-            Section("Now") {
-                Text(awake.statusLine)
-                if let notice = awake.notice { Text(notice).foregroundStyle(.secondary) }
-                LabeledContent("System sleep") {
-                    Text(sleepDisabled == true ? "Turned off (lid-closed mode)" : "Allowed")
-                        .foregroundStyle(sleepDisabled == true ? .orange : .secondary)
-                }
-            }
-
-            Section("History") {
-                if history.records.isEmpty {
-                    Text("No sessions yet.").foregroundStyle(.secondary)
-                }
-                ForEach(history.records.prefix(8)) { record in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(AwakeController.format(record.start)) · \(record.duration)\(record.lidClosed ? " · lid closed" : "")")
-                        Text("\(record.how.prefix(1).uppercased() + record.how.dropFirst()); ended: \(record.ended)")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-                if !history.records.isEmpty {
-                    Button("Clear History") { history.clear() }
-                }
-            }
-
-            Section {
-                Button("Quit Chocolate") { NSApp.terminate(nil) }
+            switch tab {
+            case .general: generalTab
+            case .lidClosed: lidClosedTab
+            case .automatic: automaticTab
+            case .history: historyTab
             }
         }
         .formStyle(.grouped)
-        .frame(width: 480, height: min(720, (NSScreen.main?.visibleFrame.height ?? 800) - 80))
         .onAppear(perform: refresh)
         .onReceive(poll) { _ in refresh() }
+    }
+
+    // MARK: General
+
+    @ViewBuilder private var generalTab: some View {
+        Section("Now") {
+            Text(awake.statusLine)
+            if let notice = awake.notice { Text(notice).foregroundStyle(.secondary) }
+            LabeledContent("System sleep") {
+                Text(sleepDisabled == true ? "Turned off (lid-closed mode)" : "Allowed")
+                    .foregroundStyle(sleepDisabled == true ? .orange : .secondary)
+            }
+        }
+
+        Section {
+            Toggle("Launch at login", isOn: Binding(get: { launchAtLogin }, set: setLaunchAtLogin))
+            if let loginError { Text(loginError).font(.caption).foregroundStyle(.orange) }
+            Toggle("Resume after a restart", isOn: $resumeAfterRestart)
+            Text(launchAtLogin
+                 ? "A session running when the Mac shuts down or restarts starts again when you log in. A timer that ran out, or a session waiting for a process, is not resumed. Quitting Chocolate yourself ends it for good."
+                 : "Needs “Launch at login” on, so Chocolate is running after the restart.")
+                .font(.caption).foregroundStyle(launchAtLogin ? Color.secondary : Color.orange)
+            Button("Run Setup Again…", action: openSetup)
+        }
+
+        Section("While awake") {
+            Toggle("Keep the display on too", isOn: $keepDisplayOn)
+                .onChange(of: keepDisplayOn) { awake.displaySettingChanged() }
+            Toggle("Show the time left in the menu bar", isOn: $showTimeLeft)
+            Toggle("Notify me when Chocolate turns off by itself", isOn: $notifyOnStop)
+                .onChange(of: notifyOnStop) { if notifyOnStop { Notifier.shared.requestPermissionIfNeeded() } }
+            if notifyOnStop && notificationsBlocked {
+                HStack {
+                    Text("Notifications are turned off for Chocolate in System Settings.")
+                        .font(.caption).foregroundStyle(.orange)
+                    Button("Open Notifications") { SettingsLinks.open("com.apple.Notifications-Settings.extension") }
+                }
+            }
+        }
+
+        Section {
+            Button("Quit Chocolate") { NSApp.terminate(nil) }
+        }
+    }
+
+    // MARK: Lid closed
+
+    @ViewBuilder private var lidClosedTab: some View {
+        Section {
+            Text("Keeps the Mac awake with the lid closed, even without a display, for example to finish an upload in a bag. It turns off system sleep, which needs a small helper that runs as administrator. You allow it once in System Settings.")
+                .font(.caption).foregroundStyle(.secondary)
+            LabeledContent("Helper") {
+                HStack(spacing: 6) {
+                    Image(systemName: helperSymbol).foregroundStyle(helperColor)
+                    Text(helperText)
+                }
+            }
+            helperButtons
+            if let error = helper.lastError { Text(error).font(.caption).foregroundStyle(.orange) }
+            Toggle("Keep awake with lid closed", isOn: Binding(
+                get: { awake.lidClosedWanted }, set: { awake.setLidClosedWanted($0) }))
+                .disabled(!helper.isEnabled)
+        }
+
+        Section("Safety") {
+            Toggle("Lock the screen when the lid closes", isOn: $lockOnLidClose)
+                .disabled(!ScreenLock.isAvailable)
+            Text(ScreenLock.isAvailable
+                 ? "With sleep turned off, closing the lid only turns the display off, so the Mac stays unlocked. Locking does not stop uploads or other work. Not done with an external display on."
+                 : "This version of macOS does not let Chocolate lock the screen.")
+                .font(.caption).foregroundStyle(.secondary)
+            Stepper("Stop when the battery drops below \(batteryThreshold)%", value: $batteryThreshold, in: 5...50, step: 5)
+                .onChange(of: batteryThreshold) { awake.batteryThresholdChanged() }
+            Text("Lid-closed mode also stops when the Mac gets too hot, when the timer ends, and when Chocolate quits or crashes. If it stops by itself while the lid is closed, the Mac goes to sleep.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
     }
 
     @ViewBuilder private var helperButtons: some View {
@@ -185,11 +178,116 @@ struct SettingsView: View {
         helper.status == .enabled ? .green : (helper.status == .requiresApproval ? .orange : .secondary)
     }
 
+    // MARK: Automatic
+
+    @ViewBuilder private var automaticTab: some View {
+        Section {
+            Text("Standing rules: Chocolate keeps the Mac awake by itself whenever one of these holds, now and later, and stops when none does. A session you start yourself always comes first. If you turn Chocolate off while a rule holds, rules pause until it ends. For a one-time session, use Until an App Quits in the menu.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+
+        Section("Claude Code") {
+            Toggle("While Claude Code is working", isOn: $autoAgents)
+                .onChange(of: autoAgents) { awake.automaticSettingsChanged() }
+            Text("From a prompt until Claude Code finishes its turn, not while it waits for you.")
+                .font(.caption).foregroundStyle(.secondary)
+            if autoAgents {
+                switch hooks {
+                case .installed:
+                    LabeledContent("Hooks") {
+                        Label("Found in ~/.claude/settings.json", systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                    }
+                case .missing:
+                    LabeledContent("Hooks") {
+                        Button(copiedHooks ? "Copied" : "Copy Hooks") {
+                            ClaudeCodeHooks.copyToPasteboard()
+                            copiedHooks = true
+                        }
+                    }
+                    Text("Paste them under \"hooks\" in ~/.claude/settings.json. Chocolate does not edit that file itself.")
+                        .font(.caption).foregroundStyle(.orange)
+                case .noClaudeCode:
+                    Text("Claude Code is not set up on this Mac (no ~/.claude folder).")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+
+        Section("While these apps are open") {
+            ForEach(autoApps, id: \.self) { bundleID in
+                HStack(spacing: 8) {
+                    Image(nsImage: appIcon(bundleID))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(AutoTriggers.appName(for: bundleID))
+                        Text(appState(bundleID).text).font(.caption).foregroundStyle(appState(bundleID).color)
+                    }
+                    Spacer()
+                    Button("Remove") { setAutoApps(autoApps.filter { $0 != bundleID }) }
+                        .buttonStyle(.borderless)
+                }
+            }
+            Button("Add App…", action: addAutoApp)
+        }
+
+        Section("More rules") {
+            Toggle("While on the power adapter", isOn: $autoOnPower)
+                .onChange(of: autoOnPower) { awake.automaticSettingsChanged() }
+            Toggle("While an external display is connected", isOn: $autoExternalDisplay)
+                .onChange(of: autoExternalDisplay) { awake.automaticSettingsChanged() }
+            Toggle("Automatic sessions also keep awake with the lid closed", isOn: $autoLidClosed)
+                .onChange(of: autoLidClosed) { awake.automaticSettingsChanged() }
+                .disabled(!awake.lidClosedWanted)
+            Text(awake.lidClosedWanted
+                 ? "Off: automatic sessions only stop idle sleep, and closing the lid sleeps the Mac."
+                 : "Needs “Keep awake with lid closed” on.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    // MARK: History
+
+    @ViewBuilder private var historyTab: some View {
+        Section {
+            if history.records.isEmpty {
+                Text("No sessions yet.").foregroundStyle(.secondary)
+            }
+            ForEach(history.records.prefix(30)) { record in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(AwakeController.format(record.start)) · \(record.duration)\(record.lidClosed ? " · lid closed" : "")")
+                    Text("\(record.how.prefix(1).uppercased() + record.how.dropFirst()); ended: \(record.ended)")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        } footer: {
+            Text("The last \(SessionHistory.limit) sessions are kept on this Mac only.")
+        }
+        if !history.records.isEmpty {
+            Section {
+                Button("Clear History…") { confirmClearHistory() }
+            }
+        }
+    }
+
+    private func confirmClearHistory() {
+        let alert = NSAlert()
+        alert.messageText = "Clear the session history?"
+        alert.informativeText = "This deletes all \(history.records.count) sessions. It can't be undone."
+        alert.addButton(withTitle: "Clear History").hasDestructiveAction = true
+        let cancel = alert.addButton(withTitle: "Cancel")
+        cancel.keyEquivalent = "\r"
+        alert.buttons.first?.keyEquivalent = ""
+        if alert.runModal() == .alertFirstButtonReturn { history.clear() }
+    }
+
+    // MARK: State
+
     private func refresh() {
         helper.refresh()
         launchAtLogin = SMAppService.mainApp.status == .enabled
         sleepDisabled = PowerState.sleepDisabled()
         openApps = Set(NSWorkspace.shared.runningApplications.compactMap { $0.isTerminated ? nil : $0.bundleIdentifier })
+        hooks = ClaudeCodeHooks.state()
         UNUserNotificationCenter.current().getNotificationSettings { settings in
             let blocked = settings.authorizationStatus == .denied
             DispatchQueue.main.async { notificationsBlocked = blocked }
@@ -241,28 +339,56 @@ struct SettingsView: View {
             loginError = error.localizedDescription
         }
         launchAtLogin = SMAppService.mainApp.status == .enabled
+        if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
     }
 }
 
 @MainActor
 final class SettingsWindowController: NSObject, NSWindowDelegate {
+    private static let contentSize = NSSize(width: 520, height: 560)
     private var window: NSWindow?
+    private var tabs: NSTabViewController?
     private let awake: AwakeController
+    var openSetup: () -> Void = {}
 
     init(awake: AwakeController) {
         self.awake = awake
     }
 
-    func show() {
+    func close() {
+        window?.close()
+    }
+
+    /// Opens Settings, on `tab` if given.
+    func show(tab: SettingsTab? = nil) {
         if window == nil {
-            let view = SettingsView(awake: awake, helper: awake.helper)
-            let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+            // Toolbar tabs, like Sitekeep's Settings: each tab a short form instead of one long scrolling page.
+            let tabs = NSTabViewController()
+            tabs.tabStyle = .toolbar
+            // No crossfade: during it AppKit can leave a blurred toolbar-high band over the incoming tab's first rows.
+            tabs.transitionOptions = [.allowUserInteraction]
+            for tab in SettingsTab.allCases {
+                let view = SettingsView(tab: tab, openSetup: { [weak self] in self?.openSetup() },
+                                        awake: awake, helper: awake.helper)
+                let hosting = NSHostingController(rootView: view)
+                hosting.sizingOptions = []
+                hosting.preferredContentSize = Self.contentSize
+                hosting.title = tab.title
+                let item = NSTabViewItem(viewController: hosting)
+                item.label = tab.title
+                item.image = NSImage(systemSymbolName: tab.symbol, accessibilityDescription: tab.title)
+                tabs.addTabViewItem(item)
+            }
+            self.tabs = tabs
+            let window = NSWindow(contentViewController: tabs)
             window.title = "Chocolate Settings"
             window.styleMask = [.titled, .closable]
+            window.toolbarStyle = .preference
             window.isReleasedWhenClosed = false
             window.delegate = self
             self.window = window
         }
+        if let tab { tabs?.selectedTabViewItemIndex = tab.rawValue }
         // Every time, also when it is already open on another screen: move it to the screen with the pointer.
         if let window {
             WindowPlacement.center(window)

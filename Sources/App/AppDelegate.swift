@@ -38,27 +38,34 @@ enum Prefs {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: StatusItemController?
     private lazy var settings = SettingsWindowController(awake: AwakeController.shared)
+    private lazy var setup = SetupWindowController(awake: AwakeController.shared)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Prefs.register()
         Notifier.shared.setUp()
         let awake = AwakeController.shared
-        awake.showSettings = { [weak self] in self?.settings.show() }
+        awake.showSettings = { [weak self] in self?.settings.show(tab: .lidClosed) }
+        awake.openSettings = { [weak self] in self?.settings.show() }
         statusItem = StatusItemController(awake: awake)
+        setup.statusItemVisible = { [weak self] in self?.statusItem?.isVisible ?? false }
+        settings.openSetup = { [weak self] in self?.runSetup() }
         awake.helper.refresh()
         awake.resumeSavedSession()
         Log.app.notice("launched, helper status \(awake.helper.statusName, privacy: .public)")
-        // The first launch opens Settings once, so the icon is easy to find even behind the notch.
-        if !UserDefaults.standard.bool(forKey: Prefs.settingsShownOnce) {
-            UserDefaults.standard.set(true, forKey: Prefs.settingsShownOnce)
-            settings.show()
-        }
+        // The first launch shows setup once (also a way to find the icon when it hides behind the notch).
+        if !SetupModel.isCompleted { setup.show() }
     }
 
-    /// Opening the app again (Finder, Spotlight, a second launch) shows Settings.
+    /// Opening the app again (Finder, Spotlight, a second launch) shows setup until it is done, then Settings.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        settings.show()
+        if !SetupModel.isCompleted || setup.isVisible { setup.show() } else { settings.show() }
         return false
+    }
+
+    /// Settings › Run Setup Again…: setup stands alone, so Settings closes first.
+    private func runSetup() {
+        settings.close()
+        setup.show()
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {

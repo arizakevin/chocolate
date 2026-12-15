@@ -35,7 +35,7 @@ Keeping awake holds an `IOPMAssertion` (PreventUserIdleSystemSleep, plus Prevent
 
 ### Automatic sessions
 
-Settings → Turn On Automatically keeps the Mac awake by itself while any of these holds: one of the chosen apps is running, the
+Settings › Automatic keeps the Mac awake by itself while any of these holds: one of the chosen apps is running, the
 Mac is on the power adapter, or an external display is connected. The session ends when none holds any more. These are
 standing rules; the menu's Until an App Quits is a one-time session. A session you start yourself always comes first;
 when it ends by itself (timer, end condition), a rule that holds takes over. If you turn Chocolate off while a rule
@@ -69,7 +69,7 @@ the hooks do nothing (they don't start it).
 
 ### Resume after a restart
 
-With Settings → General → Resume after a restart (and Launch at login) on, a session that is running when the Mac
+With Settings › General › Resume after a restart (and Launch at login) on, a session that is running when the Mac
 shuts down, restarts or logs out starts again at the next login: until turned off, until the same time, or until the
 network is quiet (counting again from the start). A timer that has run out is not resumed, nor a session waiting for
 a process. Quitting Chocolate yourself, or turning the session off, ends it for good. Lid-closed mode comes back after
@@ -77,7 +77,7 @@ login, never before: at boot the helper still clears any leftover setting.
 
 ### History
 
-Settings → History lists the last sessions: when they started, how long they lasted, how they ran, whether lid-closed
+Settings › History lists the last sessions: when they started, how long they lasted, how they ran, whether lid-closed
 mode was on, and why they ended. The last 100 are kept in `~/Library/Application Support/Chocolate/history.json`.
 
 ## Lid-closed mode
@@ -86,7 +86,7 @@ Closing the lid sleeps a Mac whatever assertions say, unless system sleep is tur
 That needs root, so Chocolate has a small privileged helper, `ChocolateHelper`, a launchd daemon registered with
 `SMAppService.daemon`. The app turns sleep off and on through it over XPC; the helper does nothing else.
 
-**Install the helper once:** Settings → Lid-closed mode → **Install Helper…**, then turn Chocolate on under
+**Install the helper once:** in setup, or Settings › Lid Closed › **Install Helper…**, then turn Chocolate on under
 System Settings → General → Login Items & Extensions → Allow in the Background. Settings shows when it is allowed.
 **Remove Helper** in Settings unregisters it.
 
@@ -190,6 +190,15 @@ requirement, battery/thermal/lid/pmset readers), `Support/LaunchDaemons/local.ch
 
 ## Scope
 
-Like ScrollFlip, Chocolate is mostly one switch, so it skips the setup window and global shortcuts. The first launch
-opens Settings once; opening the app again opens Settings. It keeps the rest of the shared patterns: one running copy,
-Settings centered on the screen with the pointer, `.notice` logging, and the install script.
+Chocolate follows the shared [App patterns](../README.md#app-patterns), with Sitekeep as the model:
+
+- **Setup window** (`SetupView.swift`), shown once on the first launch (`setup.completedVersion`): Welcome, the cup's
+  three states, lid-closed mode (installs the helper, with its live state), automatic rules (detects the Claude Code
+  hooks and offers to copy them; Chocolate never edits `~/.claude/settings.json` itself), a few settings with live
+  ticks (launch at login, resume after restart, notifications, whether the cup is visible in the menu bar), and
+  "You're set". Settings › General › Run Setup Again… closes Settings and shows it again. Opening the app from Finder
+  shows setup until it is finished, then Settings.
+- **Settings** in toolbar tabs: General (status now, launch at login, resume, display, time left, notifications,
+  Run Setup Again…, Quit), Lid Closed (helper and safety), Automatic (Claude Code, apps, power, display) and History.
+- No global shortcut: it is one switch, and the cup is one click away.
+- One running copy, windows centered on the screen with the pointer, `.notice` logging, and the install script.

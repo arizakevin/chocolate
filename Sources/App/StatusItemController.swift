@@ -34,6 +34,12 @@ final class StatusItemController: NSObject {
         update()
     }
 
+    /// Whether the cup is actually on screen: macOS can hide it (Menu Bar settings, or behind the notch).
+    var isVisible: Bool {
+        guard let window = item.button?.window, window.isVisible, window.screen != nil else { return false }
+        return window.occlusionState.contains(.visible)
+    }
+
     private func update() {
         guard let button = item.button else { return }
         button.image = CupIcon.image(for: awake.state)
@@ -107,7 +113,7 @@ final class StatusItemController: NSObject {
         menu.addItem(lid)
         menu.addItem(.separator())
 
-        menu.addItem(action("Settings…", key: ",") { [awake] in awake.showSettings?() })
+        menu.addItem(action("Settings…", key: ",") { [awake] in awake.openSettings?() })
         menu.addItem(action("Quit Chocolate", key: "q") { NSApp.terminate(nil) })
         return menu
     }

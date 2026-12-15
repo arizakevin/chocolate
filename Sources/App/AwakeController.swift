@@ -27,7 +27,10 @@ final class AwakeController: ObservableObject {
     @Published private(set) var automaticReason: String?
 
     let helper = HelperClient()
+    /// Opens Settings where the helper is installed (lid-closed mode wanted without it).
     var showSettings: (() -> Void)?
+    /// Opens Settings from the menu.
+    var openSettings: (() -> Void)?
 
     private var assertions: [IOPMAssertionID] = []
     private var ticker: Timer?
