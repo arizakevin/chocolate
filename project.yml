@@ -1,4 +1,4 @@
-name: Espresso
+name: Chocolate
 options:
   deploymentTarget:
     macOS: "14.0"
@@ -16,19 +16,19 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
 targets:
   # Privileged helper: a launchd daemon registered with SMAppService.daemon. It runs as root and only
-  # sets and clears the system "sleep disabled" power setting (pmset disablesleep) for the Espresso app.
-  EspressoHelper:
+  # sets and clears the system "sleep disabled" power setting (pmset disablesleep) for the Chocolate app.
+  ChocolateHelper:
     type: tool
     platform: macOS
     sources: [Sources/Helper, Sources/Shared]
     settings:
       base:
-        PRODUCT_NAME: EspressoHelper
-        PRODUCT_BUNDLE_IDENTIFIER: local.espresso.helper
+        PRODUCT_NAME: ChocolateHelper
+        PRODUCT_BUNDLE_IDENTIFIER: local.chocolate.helper
         INFOPLIST_FILE: Support/Helper-Info.plist
         CREATE_INFOPLIST_SECTION_IN_BINARY: YES
         SKIP_INSTALL: YES
-  Espresso:
+  Chocolate:
     type: application
     platform: macOS
     sources:
@@ -36,16 +36,16 @@ targets:
       - Sources/Shared
       - path: Support/AppIcon.icns
         buildPhase: resources
-      # The `espresso` command; install.sh links ~/.local/bin/espresso to it.
-      - path: Support/espresso
+      # The `chocolate` command; install.sh links ~/.local/bin/chocolate to it.
+      - path: Support/chocolate
         buildPhase: resources
-      - path: Support/LaunchDaemons/local.espresso.helper.plist
+      - path: Support/LaunchDaemons/local.chocolate.helper.plist
         buildPhase:
           copyFiles:
             destination: wrapper
             subpath: Contents/Library/LaunchDaemons
     dependencies:
-      - target: EspressoHelper
+      - target: ChocolateHelper
         embed: true
         codeSign: true
         copy:
@@ -53,7 +53,7 @@ targets:
     info:
       path: Support/Info.plist
       properties:
-        CFBundleDisplayName: Espresso
+        CFBundleDisplayName: Chocolate
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleIconFile: AppIcon
@@ -61,18 +61,18 @@ targets:
         LSUIElement: true
         NSHumanReadableCopyright: Keeps the Mac awake.
         CFBundleURLTypes:
-          - CFBundleURLName: local.espresso.app
-            CFBundleURLSchemes: [espresso]
+          - CFBundleURLName: local.chocolate.app
+            CFBundleURLSchemes: [chocolate]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: local.espresso.app
-        PRODUCT_NAME: Espresso
+        PRODUCT_BUNDLE_IDENTIFIER: local.chocolate.app
+        PRODUCT_NAME: Chocolate
         ENABLE_APP_SANDBOX: NO
 schemes:
-  Espresso:
+  Chocolate:
     build:
       targets:
-        Espresso: all
-        EspressoHelper: all
+        Chocolate: all
+        ChocolateHelper: all
     run:
       config: Debug

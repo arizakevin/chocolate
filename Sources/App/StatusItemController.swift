@@ -103,12 +103,12 @@ final class StatusItemController: NSObject {
 
         let lid = action("Keep Awake with Lid Closed") { [awake] in awake.setLidClosedWanted(!awake.lidClosedWanted) }
         lid.state = awake.lidClosedWanted ? .on : .off
-        lid.toolTip = "Also stay awake with the lid closed, even with no display attached. Needs Espresso's helper."
+        lid.toolTip = "Also stay awake with the lid closed, even with no display attached. Needs Chocolate's helper."
         menu.addItem(lid)
         menu.addItem(.separator())
 
         menu.addItem(action("Settings…", key: ",") { [awake] in awake.showSettings?() })
-        menu.addItem(action("Quit Espresso", key: "q") { NSApp.terminate(nil) })
+        menu.addItem(action("Quit Chocolate", key: "q") { NSApp.terminate(nil) })
         return menu
     }
 
@@ -157,7 +157,7 @@ final class StatusItemController: NSObject {
 
         let alert = NSAlert()
         alert.messageText = "Keep the Mac awake until a process exits"
-        alert.informativeText = "Type the process name exactly as Activity Monitor shows it (capitals count), or its PID. If several processes have that name, Espresso waits for all of them."
+        alert.informativeText = "Type the process name exactly as Activity Monitor shows it (capitals count), or its PID. If several processes have that name, Chocolate waits for all of them."
         alert.accessoryView = field
         alert.addButton(withTitle: "Start")
         alert.addButton(withTitle: "Cancel")
@@ -185,7 +185,7 @@ final class StatusItemController: NSObject {
 
         let alert = NSAlert()
         alert.messageText = "Keep the Mac awake until"
-        alert.informativeText = "If that time has already passed today, Espresso keeps it awake until then tomorrow."
+        alert.informativeText = "If that time has already passed today, Chocolate keeps it awake until then tomorrow."
         alert.accessoryView = picker
         alert.addButton(withTitle: "Start")
         alert.addButton(withTitle: "Cancel")

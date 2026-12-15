@@ -1,5 +1,5 @@
 // Generates AppIcon.iconset (run: swift tools/make_icon.swift <outdir>, then iconutil -c icns).
-// Design: a white coffee cup with steam on a warm espresso-brown tile.
+// Design: a white cup with steam on a rich chocolate-brown tile.
 import AppKit
 
 func draw(size: Int) -> NSBitmapImageRep {
@@ -17,8 +17,8 @@ func draw(size: Int) -> NSBitmapImageRep {
     shadow.shadowOffset = NSSize(width: 0, height: -s * 0.012)
     shadow.shadowBlurRadius = s * 0.03
     shadow.set()
-    NSGradient(colors: [NSColor(red: 0.62, green: 0.38, blue: 0.22, alpha: 1),
-                        NSColor(red: 0.26, green: 0.14, blue: 0.08, alpha: 1)])!.draw(in: tile, angle: -70)
+    NSGradient(colors: [NSColor(red: 0.47, green: 0.25, blue: 0.13, alpha: 1),
+                        NSColor(red: 0.19, green: 0.09, blue: 0.04, alpha: 1)])!.draw(in: tile, angle: -70)
     NSGraphicsContext.current?.restoreGraphicsState()
 
     NSGraphicsContext.current?.saveGraphicsState()

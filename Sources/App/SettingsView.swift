@@ -34,17 +34,17 @@ struct SettingsView: View {
                 if let loginError { Text(loginError).font(.caption).foregroundStyle(.orange) }
                 Toggle("Resume after a restart", isOn: $resumeAfterRestart)
                 Text(launchAtLogin
-                     ? "A session running when the Mac shuts down or restarts starts again when you log in, with the same end and lid-closed setting. A timer that ran out, or a session waiting for a process, is not resumed. Quitting Espresso yourself ends it for good."
-                     : "Needs “Launch at login” on, so Espresso is running after the restart.")
+                     ? "A session running when the Mac shuts down or restarts starts again when you log in, with the same end and lid-closed setting. A timer that ran out, or a session waiting for a process, is not resumed. Quitting Chocolate yourself ends it for good."
+                     : "Needs “Launch at login” on, so Chocolate is running after the restart.")
                     .font(.caption).foregroundStyle(launchAtLogin ? Color.secondary : Color.orange)
                 Toggle("Keep the display on too", isOn: $keepDisplayOn)
                     .onChange(of: keepDisplayOn) { awake.displaySettingChanged() }
                 Toggle("Show the time left in the menu bar", isOn: $showTimeLeft)
-                Toggle("Notify me when Espresso turns off by itself", isOn: $notifyOnStop)
+                Toggle("Notify me when Chocolate turns off by itself", isOn: $notifyOnStop)
                     .onChange(of: notifyOnStop) { if notifyOnStop { Notifier.shared.requestPermissionIfNeeded() } }
                 if notifyOnStop && notificationsBlocked {
                     HStack {
-                        Text("Notifications are turned off for Espresso in System Settings.")
+                        Text("Notifications are turned off for Chocolate in System Settings.")
                             .font(.caption).foregroundStyle(.orange)
                         Button("Open Notifications") {
                             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!)
@@ -73,20 +73,20 @@ struct SettingsView: View {
                     .disabled(!ScreenLock.isAvailable)
                 Text(ScreenLock.isAvailable
                      ? "With sleep turned off, closing the lid only turns the display off, so the Mac stays unlocked. Locking does not stop uploads or other work. Not done with an external display on."
-                     : "This version of macOS does not let Espresso lock the screen.")
+                     : "This version of macOS does not let Chocolate lock the screen.")
                     .font(.caption).foregroundStyle(.secondary)
                 Stepper("Stop when the battery drops below \(batteryThreshold)%", value: $batteryThreshold, in: 5...50, step: 5)
                     .onChange(of: batteryThreshold) { awake.batteryThresholdChanged() }
-                Text("Lid-closed mode also stops when the Mac gets too hot, when the timer ends, and when Espresso quits or crashes. If it stops by itself while the lid is closed, the Mac goes to sleep.")
+                Text("Lid-closed mode also stops when the Mac gets too hot, when the timer ends, and when Chocolate quits or crashes. If it stops by itself while the lid is closed, the Mac goes to sleep.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
             Section("Turn On Automatically") {
-                Text("Standing rules: Espresso keeps the Mac awake by itself whenever one of these holds, now and later, and stops when none does. A session you start yourself always comes first. If you turn Espresso off while a rule holds, rules pause until it ends. For a one-time session, use Until an App Quits in the menu.")
+                Text("Standing rules: Chocolate keeps the Mac awake by itself whenever one of these holds, now and later, and stops when none does. A session you start yourself always comes first. If you turn Chocolate off while a rule holds, rules pause until it ends. For a one-time session, use Until an App Quits in the menu.")
                     .font(.caption).foregroundStyle(.secondary)
                 Toggle("While Claude Code is working", isOn: $autoAgents)
                     .onChange(of: autoAgents) { awake.automaticSettingsChanged() }
-                Text("From a prompt until Claude Code finishes its turn, not while it waits for you. Needs Espresso's Claude Code hooks; see the README.")
+                Text("From a prompt until Claude Code finishes its turn, not while it waits for you. Needs Chocolate's Claude Code hooks; see the README.")
                     .font(.caption).foregroundStyle(.secondary)
                 Toggle("While on the power adapter", isOn: $autoOnPower)
                     .onChange(of: autoOnPower) { awake.automaticSettingsChanged() }
@@ -142,7 +142,7 @@ struct SettingsView: View {
             }
 
             Section {
-                Button("Quit Espresso") { NSApp.terminate(nil) }
+                Button("Quit Chocolate") { NSApp.terminate(nil) }
             }
         }
         .formStyle(.grouped)
@@ -161,7 +161,7 @@ struct SettingsView: View {
         case .requiresApproval:
             HStack {
                 Button("Open Login Items") { helper.openLoginItems() }
-                Text("Turn on Espresso under “Allow in the Background”.").font(.caption).foregroundStyle(.secondary)
+                Text("Turn on Chocolate under “Allow in the Background”.").font(.caption).foregroundStyle(.secondary)
             }
         default:
             Button("Install Helper…") { helper.install() }
@@ -172,7 +172,7 @@ struct SettingsView: View {
         switch helper.status {
         case .enabled: return "Installed and allowed"
         case .requiresApproval: return "Waiting for your approval in System Settings"
-        case .notFound: return "Not found. Install Espresso in Applications."
+        case .notFound: return "Not found. Install Chocolate in Applications."
         default: return "Not installed"
         }
     }
@@ -211,7 +211,7 @@ struct SettingsView: View {
         guard openApps.contains(bundleID) else { return ("Not open", .secondary) }
         if awake.automaticReason != nil { return ("Open: keeping the Mac awake", .green) }
         if awake.isActive { return ("Open: takes over when the current session ends", .secondary) }
-        if awake.autoSuppressed { return ("Open, paused: you turned Espresso off. Resumes after it quits and opens again.", .orange) }
+        if awake.autoSuppressed { return ("Open, paused: you turned Chocolate off. Resumes after it quits and opens again.", .orange) }
         return ("Open: starting…", .secondary)
     }
 
@@ -257,7 +257,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         if window == nil {
             let view = SettingsView(awake: awake, helper: awake.helper)
             let window = NSWindow(contentViewController: NSHostingController(rootView: view))
-            window.title = "Espresso Settings"
+            window.title = "Chocolate Settings"
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
             window.delegate = self

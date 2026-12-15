@@ -1,7 +1,7 @@
 import AppKit
 
 // One copy at a time: a second launch hands over to the running copy (which then opens Settings) and quits.
-let others = NSRunningApplication.runningApplications(withBundleIdentifier: EspressoIDs.app)
+let others = NSRunningApplication.runningApplications(withBundleIdentifier: ChocolateIDs.app)
     .filter { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
 if let other = others.first {
     Log.app.notice("second launch: handing over to the running copy")

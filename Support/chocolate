@@ -1,23 +1,23 @@
 #!/bin/zsh
-# espresso: control the Espresso menu bar app from the terminal. Installed by install.sh as ~/.local/bin/espresso
-# (a link into /Applications/Espresso.app). It only sends espresso:// links, so it can do nothing the menu can't.
+# chocolate: control the Chocolate menu bar app from the terminal. Installed by install.sh as ~/.local/bin/chocolate
+# (a link into /Applications/Chocolate.app). It only sends chocolate:// links, so it can do nothing the menu can't.
 emulate -L zsh
 set -u
 
 usage() {
   cat <<'USAGE'
-usage: espresso on [DURATION | until HH:MM | while NAME|PID | quiet MINUTES] [--lid | --no-lid]
-       espresso run [--lid] COMMAND [ARGS...]   keep the Mac awake while COMMAND runs
-       espresso off | toggle | status
-       espresso agent start|stop|idle           for Claude Code hooks (reads the hook's JSON)
+usage: chocolate on [DURATION | until HH:MM | while NAME|PID | quiet MINUTES] [--lid | --no-lid]
+       chocolate run [--lid] COMMAND [ARGS...]   keep the Mac awake while COMMAND runs
+       chocolate off | toggle | status
+       chocolate agent start|stop|idle           for Claude Code hooks (reads the hook's JSON)
 
-  espresso on                 keep awake until turned off
-  espresso on 90m             for 90 minutes (also 4h, 30s; a bare number means minutes)
-  espresso on until 23:30     until that time (tomorrow if it has passed)
-  espresso on while rsync     until every process called rsync exits (or give a PID)
-  espresso on quiet 10        until the network is quiet for 10 minutes
-  espresso on 4h --lid        also with the lid closed (--no-lid turns that off)
-  espresso run make release   keep awake while the command runs; exits with its status
+  chocolate on                 keep awake until turned off
+  chocolate on 90m             for 90 minutes (also 4h, 30s; a bare number means minutes)
+  chocolate on until 23:30     until that time (tomorrow if it has passed)
+  chocolate on while rsync     until every process called rsync exits (or give a PID)
+  chocolate on quiet 10        until the network is quiet for 10 minutes
+  chocolate on 4h --lid        also with the lid closed (--no-lid turns that off)
+  chocolate run make release   keep awake while the command runs; exits with its status
 USAGE
 }
 
@@ -25,7 +25,7 @@ USAGE
 enc() { print -rn -- "${1//(#m)[^A-Za-z0-9._~-]/%$(( [##16] #MATCH ))}"; }
 setopt extendedglob
 
-send() { open -g "espresso://$1" || { echo "espresso: could not reach Espresso.app" >&2; exit 1; }; }
+send() { open -g "chocolate://$1" || { echo "chocolate: could not reach Chocolate.app" >&2; exit 1; }; }
 
 lid_from() {
   case "$1" in
@@ -56,14 +56,14 @@ case "$cmd" in
     lid=""
     if (( $# )) && l=$(lid_from "$1"); then lid="$l"; shift; fi
     (( $# )) || { usage >&2; exit 2; }
-    # exec keeps this process's ID and start time, so Espresso watches the command itself.
+    # exec keeps this process's ID and start time, so Chocolate watches the command itself.
     send "on?while=$$&label=$(enc "${1:t}")${lid}"
     exec "$@"
     ;;
   agent)
     # Called by Claude Code hooks: never fails and never prints, so it cannot get in Claude Code's way.
     event="${1:-}"
-    pgrep -xq Espresso || exit 0   # don't start Espresso if you quit it
+    pgrep -xq Chocolate || exit 0   # don't start Chocolate if you quit it
     json=""
     [[ -t 0 ]] || json=$(cat)
     id=""
@@ -90,10 +90,10 @@ case "$cmd" in
   off) send off ;;
   toggle) send toggle ;;
   status)
-    if pgrep -xq Espresso; then
-      defaults read local.espresso.app currentStatus 2>/dev/null || echo "Espresso is running"
+    if pgrep -xq Chocolate; then
+      defaults read local.chocolate.app currentStatus 2>/dev/null || echo "Chocolate is running"
     else
-      echo "Espresso is not running"
+      echo "Chocolate is not running"
     fi
     ;;
   -h|--help|help|"") usage ;;

@@ -4,20 +4,20 @@ import IOKit.ps
 import Security
 
 /// Names shared by the app and the helper.
-enum EspressoIDs {
-    static let app = "local.espresso.app"
-    static let helper = "local.espresso.helper"
-    static let machService = "local.espresso.helper"
-    static let helperPlist = "local.espresso.helper.plist"
+enum ChocolateIDs {
+    static let app = "local.chocolate.app"
+    static let helper = "local.chocolate.helper"
+    static let machService = "local.chocolate.helper"
+    static let helperPlist = "local.chocolate.helper.plist"
     /// How long the helper keeps sleep disabled without hearing from the app.
     static let leaseSeconds: TimeInterval = 90
     /// How often the app renews it.
     static let renewSeconds: TimeInterval = 20
 }
 
-/// What the helper offers over XPC. Only a caller signed as the Espresso app, by the same team as the helper,
+/// What the helper offers over XPC. Only a caller signed as the Chocolate app, by the same team as the helper,
 /// can connect.
-@objc protocol EspressoHelperProtocol {
+@objc protocol ChocolateHelperProtocol {
     /// The helper's build number (CFBundleVersion). The app restarts an older helper after an update.
     func helperVersion(reply: @escaping (String) -> Void)
 

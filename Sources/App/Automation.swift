@@ -54,7 +54,7 @@ extension ScreenLock {
     }
 }
 
-/// Claude Code sessions that are working on a prompt now, reported by Claude Code hooks through `espresso agent`.
+/// Claude Code sessions that are working on a prompt now, reported by Claude Code hooks through `chocolate agent`.
 /// Each is tied to its `claude` process, so one that crashes or is closed without a hook stops counting.
 @MainActor
 final class AgentTracker {
@@ -93,7 +93,7 @@ struct SessionRecord: Codable, Identifiable {
     /// How it ran: "until turned off", "for 4 h", "until rsync exits", "automatically while …".
     let how: String
     let lidClosed: Bool
-    /// Why it ended: "turned off", "the timer ended", "Espresso quit", …
+    /// Why it ended: "turned off", "the timer ended", "Chocolate quit", …
     let ended: String
 
     var duration: String {
@@ -104,7 +104,7 @@ struct SessionRecord: Codable, Identifiable {
     }
 }
 
-/// The last sessions, kept in ~/Library/Application Support/Espresso/history.json.
+/// The last sessions, kept in ~/Library/Application Support/Chocolate/history.json.
 @MainActor
 final class SessionHistory: ObservableObject {
     static let shared = SessionHistory()
@@ -114,7 +114,7 @@ final class SessionHistory: ObservableObject {
 
     private let file: URL = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("Espresso/history.json")
+        return base.appendingPathComponent("Chocolate/history.json")
     }()
 
     private init() {

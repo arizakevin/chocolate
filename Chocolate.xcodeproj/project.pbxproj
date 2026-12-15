@@ -1,0 +1,534 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		06BD6A85077BD3F2117ACCAA /* Automation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A307601AF49C7A21E1C73FBB /* Automation.swift */; };
+		0B65DA2ADACC69D80EBB3953 /* local.chocolate.helper.plist in CopyFiles */ = {isa = PBXBuildFile; fileRef = C5DC48FDB9AF7B99EBE5EDEE /* local.chocolate.helper.plist */; };
+		127F0B74BA8D4BF5D3F8EAD8 /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02CCCB8E34E5FF24F79A5456 /* Shared.swift */; };
+		165CE10EB62D625EEC8803F8 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32DF6085258F3114A0E848B3 /* SettingsView.swift */; };
+		197BCCD3A85334C91B1C8FEB /* HelperClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E9058F45296F3758E8265A5 /* HelperClient.swift */; };
+		20064A45035070A12DFEA2EB /* WindowPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC6226F73C826B69472DEC96 /* WindowPlacement.swift */; };
+		293E093934115EEFD134578E /* ChocolateHelper in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = D8E4ABCBB89E28550DFB3974 /* ChocolateHelper */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		30691DCBDEECAF9CEA145C7C /* Intents.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3AF825CC7534854393E38A8 /* Intents.swift */; };
+		56EC5A5A2DAD8F158149B943 /* StatusItemController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73BC2B6A19D267A3543B4E21 /* StatusItemController.swift */; };
+		60816EB1F4EB7665184176FD /* LockAndNotify.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2532845BE66B52B99C3B104 /* LockAndNotify.swift */; };
+		618576E29D9B7EE9E64FD6CA /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 3B70CC89C79E0707273D2655 /* AppIcon.icns */; };
+		6DFC7CADDC5F44ECACCD255B /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02CCCB8E34E5FF24F79A5456 /* Shared.swift */; };
+		88E80626065D5872DBDA11A9 /* chocolate in Resources */ = {isa = PBXBuildFile; fileRef = BFB84DF74848A6699B5FAA54 /* chocolate */; };
+		936950BE13929598AA913265 /* CupIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 689F87241DD0B6EDFBC2EC41 /* CupIcon.swift */; };
+		A59365503E23EB77C9A44A89 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CF6F77AF898E99E902640BF /* AppDelegate.swift */; };
+		CD1276BA567C8C798EE93B49 /* AwakeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08E79203C78258450E001D18 /* AwakeController.swift */; };
+		E9F39D52084E6E320B02A0F6 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00030D2E9F78AB811DB91319 /* main.swift */; };
+		F040F02266166BB71C045CAA /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF16DC6C1AFFD1EC48A4C34F /* main.swift */; };
+		F7F60CE94D743E090FDD7D00 /* EndConditions.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7DC014F89D5DF15891FD1EB /* EndConditions.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		558335BE5B0E72EED3A84F82 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 48DB01A92D46732BD1AC2AC1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4789FFA98DC155AADE3F1FDF;
+			remoteInfo = ChocolateHelper;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		3349B52A274F49613AE78DF5 /* Embed Dependencies */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (
+				293E093934115EEFD134578E /* ChocolateHelper in Embed Dependencies */,
+			);
+			name = "Embed Dependencies";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		551B3E0CDA2DE194C853822E /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Contents/Library/LaunchDaemons;
+			dstSubfolderSpec = 1;
+			files = (
+				0B65DA2ADACC69D80EBB3953 /* local.chocolate.helper.plist in CopyFiles */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		00030D2E9F78AB811DB91319 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		02CCCB8E34E5FF24F79A5456 /* Shared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared.swift; sourceTree = "<group>"; };
+		08E79203C78258450E001D18 /* AwakeController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwakeController.swift; sourceTree = "<group>"; };
+		32DF6085258F3114A0E848B3 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		3B70CC89C79E0707273D2655 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
+		5CF6F77AF898E99E902640BF /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		689F87241DD0B6EDFBC2EC41 /* CupIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CupIcon.swift; sourceTree = "<group>"; };
+		73BC2B6A19D267A3543B4E21 /* StatusItemController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusItemController.swift; sourceTree = "<group>"; };
+		7E9058F45296F3758E8265A5 /* HelperClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperClient.swift; sourceTree = "<group>"; };
+		8F3769F271A8B77970EAF79E /* Chocolate.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Chocolate.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A307601AF49C7A21E1C73FBB /* Automation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Automation.swift; sourceTree = "<group>"; };
+		B2532845BE66B52B99C3B104 /* LockAndNotify.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockAndNotify.swift; sourceTree = "<group>"; };
+		BFB84DF74848A6699B5FAA54 /* chocolate */ = {isa = PBXFileReference; path = chocolate; sourceTree = "<group>"; };
+		C5DC48FDB9AF7B99EBE5EDEE /* local.chocolate.helper.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = local.chocolate.helper.plist; sourceTree = "<group>"; };
+		CF16DC6C1AFFD1EC48A4C34F /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		D8E4ABCBB89E28550DFB3974 /* ChocolateHelper */ = {isa = PBXFileReference; includeInIndex = 0; path = ChocolateHelper; sourceTree = BUILT_PRODUCTS_DIR; };
+		E7DC014F89D5DF15891FD1EB /* EndConditions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EndConditions.swift; sourceTree = "<group>"; };
+		F3AF825CC7534854393E38A8 /* Intents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Intents.swift; sourceTree = "<group>"; };
+		FC6226F73C826B69472DEC96 /* WindowPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowPlacement.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		021A4EAF36B3FFAF9F926360 /* Helper */ = {
+			isa = PBXGroup;
+			children = (
+				CF16DC6C1AFFD1EC48A4C34F /* main.swift */,
+			);
+			path = Helper;
+			sourceTree = "<group>";
+		};
+		0AEEA46B1CC846DC6F8CD91A /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				02CCCB8E34E5FF24F79A5456 /* Shared.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		0B6F0181DDB5284157E151C6 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				5CF6F77AF898E99E902640BF /* AppDelegate.swift */,
+				A307601AF49C7A21E1C73FBB /* Automation.swift */,
+				08E79203C78258450E001D18 /* AwakeController.swift */,
+				689F87241DD0B6EDFBC2EC41 /* CupIcon.swift */,
+				E7DC014F89D5DF15891FD1EB /* EndConditions.swift */,
+				7E9058F45296F3758E8265A5 /* HelperClient.swift */,
+				F3AF825CC7534854393E38A8 /* Intents.swift */,
+				B2532845BE66B52B99C3B104 /* LockAndNotify.swift */,
+				00030D2E9F78AB811DB91319 /* main.swift */,
+				32DF6085258F3114A0E848B3 /* SettingsView.swift */,
+				73BC2B6A19D267A3543B4E21 /* StatusItemController.swift */,
+				FC6226F73C826B69472DEC96 /* WindowPlacement.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		450D8A09FF10D2A4A2808E45 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				0B6F0181DDB5284157E151C6 /* App */,
+				021A4EAF36B3FFAF9F926360 /* Helper */,
+				0AEEA46B1CC846DC6F8CD91A /* Shared */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		5CF2EFF5E6781D8808BD30F9 /* Support */ = {
+			isa = PBXGroup;
+			children = (
+				3B70CC89C79E0707273D2655 /* AppIcon.icns */,
+				BFB84DF74848A6699B5FAA54 /* chocolate */,
+				72E0A3BA6955F05D663B6121 /* LaunchDaemons */,
+			);
+			path = Support;
+			sourceTree = "<group>";
+		};
+		6289925F84CC7343CCDCDBA7 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				8F3769F271A8B77970EAF79E /* Chocolate.app */,
+				D8E4ABCBB89E28550DFB3974 /* ChocolateHelper */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		72E0A3BA6955F05D663B6121 /* LaunchDaemons */ = {
+			isa = PBXGroup;
+			children = (
+				C5DC48FDB9AF7B99EBE5EDEE /* local.chocolate.helper.plist */,
+			);
+			path = LaunchDaemons;
+			sourceTree = "<group>";
+		};
+		FB8C3F1A4F615C7B38136B86 = {
+			isa = PBXGroup;
+			children = (
+				450D8A09FF10D2A4A2808E45 /* Sources */,
+				5CF2EFF5E6781D8808BD30F9 /* Support */,
+				6289925F84CC7343CCDCDBA7 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4789FFA98DC155AADE3F1FDF /* ChocolateHelper */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E9C6CCB439FC1A982CEEFA9B /* Build configuration list for PBXNativeTarget "ChocolateHelper" */;
+			buildPhases = (
+				07CFD4304A58F66AD04A6287 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ChocolateHelper;
+			packageProductDependencies = (
+			);
+			productName = ChocolateHelper;
+			productReference = D8E4ABCBB89E28550DFB3974 /* ChocolateHelper */;
+			productType = "com.apple.product-type.tool";
+		};
+		6E595C782A4D469D3EEEC977 /* Chocolate */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 998D0C779632A88845C60F91 /* Build configuration list for PBXNativeTarget "Chocolate" */;
+			buildPhases = (
+				A4CD4D23FA8A5C5408A1716B /* Sources */,
+				3DB3C46D6DABBACC37955251 /* Resources */,
+				551B3E0CDA2DE194C853822E /* CopyFiles */,
+				3349B52A274F49613AE78DF5 /* Embed Dependencies */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A0506ABBB8052946B88760A8 /* PBXTargetDependency */,
+			);
+			name = Chocolate;
+			packageProductDependencies = (
+			);
+			productName = Chocolate;
+			productReference = 8F3769F271A8B77970EAF79E /* Chocolate.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		48DB01A92D46732BD1AC2AC1 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					4789FFA98DC155AADE3F1FDF = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					6E595C782A4D469D3EEEC977 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = 6CDAC4D3035DAE57915C354A /* Build configuration list for PBXProject "Chocolate" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = FB8C3F1A4F615C7B38136B86;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 6289925F84CC7343CCDCDBA7 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4789FFA98DC155AADE3F1FDF /* ChocolateHelper */,
+				6E595C782A4D469D3EEEC977 /* Chocolate */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3DB3C46D6DABBACC37955251 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				618576E29D9B7EE9E64FD6CA /* AppIcon.icns in Resources */,
+				88E80626065D5872DBDA11A9 /* chocolate in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		07CFD4304A58F66AD04A6287 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				127F0B74BA8D4BF5D3F8EAD8 /* Shared.swift in Sources */,
+				F040F02266166BB71C045CAA /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A4CD4D23FA8A5C5408A1716B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A59365503E23EB77C9A44A89 /* AppDelegate.swift in Sources */,
+				06BD6A85077BD3F2117ACCAA /* Automation.swift in Sources */,
+				CD1276BA567C8C798EE93B49 /* AwakeController.swift in Sources */,
+				936950BE13929598AA913265 /* CupIcon.swift in Sources */,
+				F7F60CE94D743E090FDD7D00 /* EndConditions.swift in Sources */,
+				197BCCD3A85334C91B1C8FEB /* HelperClient.swift in Sources */,
+				30691DCBDEECAF9CEA145C7C /* Intents.swift in Sources */,
+				60816EB1F4EB7665184176FD /* LockAndNotify.swift in Sources */,
+				165CE10EB62D625EEC8803F8 /* SettingsView.swift in Sources */,
+				6DFC7CADDC5F44ECACCD255B /* Shared.swift in Sources */,
+				56EC5A5A2DAD8F158149B943 /* StatusItemController.swift in Sources */,
+				20064A45035070A12DFEA2EB /* WindowPlacement.swift in Sources */,
+				E9F39D52084E6E320B02A0F6 /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A0506ABBB8052946B88760A8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4789FFA98DC155AADE3F1FDF /* ChocolateHelper */;
+			targetProxy = 558335BE5B0E72EED3A84F82 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		40EF089FC9D1C34031A0739E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		7EDD8D70E3B064EB2681E1FF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				INFOPLIST_FILE = "Support/Helper-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.chocolate.helper;
+				PRODUCT_NAME = ChocolateHelper;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		A2B8DA77E074DD04F79BE008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				INFOPLIST_FILE = "Support/Helper-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.chocolate.helper;
+				PRODUCT_NAME = ChocolateHelper;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		BEABB65FFD02327FFAA8330C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				INFOPLIST_FILE = Support/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.chocolate.app;
+				PRODUCT_NAME = Chocolate;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		EFD319815EFCEC5DCC7B7DAE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				INFOPLIST_FILE = Support/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.chocolate.app;
+				PRODUCT_NAME = Chocolate;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		F7CD641F501C5D46876571A8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		6CDAC4D3035DAE57915C354A /* Build configuration list for PBXProject "Chocolate" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				40EF089FC9D1C34031A0739E /* Debug */,
+				F7CD641F501C5D46876571A8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		998D0C779632A88845C60F91 /* Build configuration list for PBXNativeTarget "Chocolate" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EFD319815EFCEC5DCC7B7DAE /* Debug */,
+				BEABB65FFD02327FFAA8330C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E9C6CCB439FC1A982CEEFA9B /* Build configuration list for PBXNativeTarget "ChocolateHelper" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7EDD8D70E3B064EB2681E1FF /* Debug */,
+				A2B8DA77E074DD04F79BE008 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 48DB01A92D46732BD1AC2AC1 /* Project object */;
+}

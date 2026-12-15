@@ -60,7 +60,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     func sessionEnded(reason: String) {
         guard UserDefaults.standard.bool(forKey: Prefs.notifyOnStop) else { return }
         let content = UNMutableNotificationContent()
-        content.title = "Espresso turned off"
+        content.title = "Chocolate turned off"
         content.body = "The Mac can sleep again: \(reason)."
         content.sound = .default
         let request = UNNotificationRequest(identifier: "session-ended", content: content, trigger: nil)
@@ -69,7 +69,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    /// Espresso has no windows in front most of the time, but show the banner even when it does.
+    /// Chocolate has no windows in front most of the time, but show the banner even when it does.
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         completionHandler([.banner, .sound])

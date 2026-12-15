@@ -2,8 +2,8 @@ import AppKit
 import os
 
 enum Log {
-    static let app = Logger(subsystem: EspressoIDs.app, category: "app")
-    static let helper = Logger(subsystem: EspressoIDs.app, category: "helper")
+    static let app = Logger(subsystem: ChocolateIDs.app, category: "app")
+    static let helper = Logger(subsystem: ChocolateIDs.app, category: "helper")
 }
 
 enum Prefs {
@@ -19,7 +19,7 @@ enum Prefs {
     static let autoOnPower = "autoOnPower"
     static let autoExternalDisplay = "autoExternalDisplay"
     static let autoLidClosed = "autoLidClosed"
-    /// The status line, for `espresso status`.
+    /// The status line, for `chocolate status`.
     static let currentStatus = "currentStatus"
     static let resumeAfterRestart = "resumeAfterRestart"
     /// The running manual session, for resuming it after a restart: ["until": seconds since 1970] or ["quiet": minutes].
@@ -70,22 +70,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// `espresso://` links, for Shortcuts and scripts:
-///   espresso://on                 keep awake until turned off
-///   espresso://on?for=90m         or for=4h
-///   espresso://on?until=23:30
-///   espresso://on?while=rsync     until every process with that name (or that pid) exits
-///                                 (&label=make names it in the menu, for `espresso run`)
-///   espresso://on?quiet=10        until the network is quiet for 10 minutes
-///   espresso://on?lid=1           also with the lid closed (lid=0 turns that off)
-///   espresso://agent?event=start&id=SESSION&pid=PID   a Claude Code session started working (hook)
-///   espresso://agent?event=stop&id=SESSION            it finished
-///   espresso://off
-///   espresso://toggle
+/// `chocolate://` links, for Shortcuts and scripts:
+///   chocolate://on                 keep awake until turned off
+///   chocolate://on?for=90m         or for=4h
+///   chocolate://on?until=23:30
+///   chocolate://on?while=rsync     until every process with that name (or that pid) exits
+///                                 (&label=make names it in the menu, for `chocolate run`)
+///   chocolate://on?quiet=10        until the network is quiet for 10 minutes
+///   chocolate://on?lid=1           also with the lid closed (lid=0 turns that off)
+///   chocolate://agent?event=start&id=SESSION&pid=PID   a Claude Code session started working (hook)
+///   chocolate://agent?event=stop&id=SESSION            it finished
+///   chocolate://off
+///   chocolate://toggle
 enum URLCommand {
     @MainActor
     static func handle(_ url: URL, awake: AwakeController) {
-        guard url.scheme == "espresso" else { return }
+        guard url.scheme == "chocolate" else { return }
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
         Log.app.notice("link: \(url.host ?? "", privacy: .public)")

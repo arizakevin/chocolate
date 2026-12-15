@@ -4,7 +4,7 @@ import ServiceManagement
 /// Installs the privileged helper (SMAppService.daemon) and talks to it over XPC.
 @MainActor
 final class HelperClient: ObservableObject {
-    private let service = SMAppService.daemon(plistName: EspressoIDs.helperPlist)
+    private let service = SMAppService.daemon(plistName: ChocolateIDs.helperPlist)
     @Published private(set) var status: SMAppService.Status = .notRegistered
     @Published private(set) var lastError: String?
     /// Called when the connection to a running helper breaks (the helper crashed or restarted).
@@ -102,7 +102,7 @@ final class HelperClient: ObservableObject {
     func disableAndWait() {
         guard status == .enabled else { return }
         let done = DispatchSemaphore(value: 0)
-        let proxy = connect().remoteObjectProxyWithErrorHandler { _ in done.signal() } as? EspressoHelperProtocol
+        let proxy = connect().remoteObjectProxyWithErrorHandler { _ in done.signal() } as? ChocolateHelperProtocol
         guard let proxy else { return }
         proxy.disableLidClosedMode { _ in done.signal() }  // replies arrive on an XPC queue, not the main thread
         _ = done.wait(timeout: .now() + 2)
@@ -112,10 +112,10 @@ final class HelperClient: ObservableObject {
 
     private func connect() -> NSXPCConnection {
         if let connection { return connection }
-        let c = NSXPCConnection(machServiceName: EspressoIDs.machService, options: .privileged)
-        c.remoteObjectInterface = NSXPCInterface(with: EspressoHelperProtocol.self)
+        let c = NSXPCConnection(machServiceName: ChocolateIDs.machService, options: .privileged)
+        c.remoteObjectInterface = NSXPCInterface(with: ChocolateHelperProtocol.self)
         // Only talk to a helper signed by the same team as this app.
-        if let requirement = CodeSigning.requirement(forPeer: EspressoIDs.helper) {
+        if let requirement = CodeSigning.requirement(forPeer: ChocolateIDs.helper) {
             c.setCodeSigningRequirement(requirement)
         }
         let id = ObjectIdentifier(c)
@@ -141,20 +141,20 @@ final class HelperClient: ObservableObject {
         c?.invalidate()
     }
 
-    private func call(_ failure: @escaping () -> Void, _ body: (EspressoHelperProtocol) -> Void) {
+    private func call(_ failure: @escaping () -> Void, _ body: (ChocolateHelperProtocol) -> Void) {
         guard CodeSigning.ownTeamID() != nil else {
-            lastError = "This copy of Espresso is not signed with a developer certificate, so the helper refuses it."
+            lastError = "This copy of Chocolate is not signed with a developer certificate, so the helper refuses it."
             return failure()
         }
         let proxy = connect().remoteObjectProxyWithErrorHandler { error in
             Log.helper.error("XPC error: \(error.localizedDescription, privacy: .public)")
             Task { @MainActor in failure() }
-        } as? EspressoHelperProtocol
+        } as? ChocolateHelperProtocol
         guard let proxy else { return failure() }
         body(proxy)
     }
 
-    /// After Espresso is updated, the helper that launchd still runs may be the old binary. It restarts itself when
+    /// After Chocolate is updated, the helper that launchd still runs may be the old binary. It restarts itself when
     /// its file changes; this is the second line: ask an older helper to restart. `then` runs exactly once.
     private func ensureCurrentHelper(_ then: @escaping () -> Void) {
         if versionChecked { return then() }

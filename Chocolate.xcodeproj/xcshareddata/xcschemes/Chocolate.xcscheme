@@ -15,10 +15,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "3C228E7C76BB70BDA4C26617"
-               BuildableName = "Espresso.app"
-               BlueprintName = "Espresso"
-               ReferencedContainer = "container:Espresso.xcodeproj">
+               BlueprintIdentifier = "6E595C782A4D469D3EEEC977"
+               BuildableName = "Chocolate.app"
+               BlueprintName = "Chocolate"
+               ReferencedContainer = "container:Chocolate.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -29,10 +29,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "438961C9640D1B86627D3B5B"
-               BuildableName = "EspressoHelper"
-               BlueprintName = "EspressoHelper"
-               ReferencedContainer = "container:Espresso.xcodeproj">
+               BlueprintIdentifier = "4789FFA98DC155AADE3F1FDF"
+               BuildableName = "ChocolateHelper"
+               BlueprintName = "ChocolateHelper"
+               ReferencedContainer = "container:Chocolate.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -46,10 +46,10 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "3C228E7C76BB70BDA4C26617"
-            BuildableName = "Espresso.app"
-            BlueprintName = "Espresso"
-            ReferencedContainer = "container:Espresso.xcodeproj">
+            BlueprintIdentifier = "6E595C782A4D469D3EEEC977"
+            BuildableName = "Chocolate.app"
+            BlueprintName = "Chocolate"
+            ReferencedContainer = "container:Chocolate.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -69,10 +69,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "3C228E7C76BB70BDA4C26617"
-            BuildableName = "Espresso.app"
-            BlueprintName = "Espresso"
-            ReferencedContainer = "container:Espresso.xcodeproj">
+            BlueprintIdentifier = "6E595C782A4D469D3EEEC977"
+            BuildableName = "Chocolate.app"
+            BlueprintName = "Chocolate"
+            ReferencedContainer = "container:Chocolate.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>
@@ -88,10 +88,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "3C228E7C76BB70BDA4C26617"
-            BuildableName = "Espresso.app"
-            BlueprintName = "Espresso"
-            ReferencedContainer = "container:Espresso.xcodeproj">
+            BlueprintIdentifier = "6E595C782A4D469D3EEEC977"
+            BuildableName = "Chocolate.app"
+            BlueprintName = "Chocolate"
+            ReferencedContainer = "container:Chocolate.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

@@ -3,7 +3,7 @@ import AppKit
 /// Where the app's windows open. Same rules in every MacUtilities app (see its README, "Window placement"),
 /// adapted from Linkhub's WindowPlacement.swift:
 /// - Settings and setup: centered on the screen with the pointer, slightly above the middle, every time they open.
-/// - Espresso has no pop-up; its menu is the status item menu.
+/// - Chocolate has no pop-up; its menu is the status item menu.
 /// This app has no main window, so nothing remembers its frame.
 @MainActor
 enum WindowPlacement {

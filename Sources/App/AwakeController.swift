@@ -199,7 +199,7 @@ final class AwakeController: ObservableObject {
         if wanted && !helper.isEnabled {
             helper.refresh()
             if !helper.isEnabled {
-                notice = "Lid-closed mode needs Espresso's helper. Install it in Settings."
+                notice = "Lid-closed mode needs Chocolate's helper. Install it in Settings."
                 showSettings?()
                 return
             }
@@ -223,8 +223,8 @@ final class AwakeController: ObservableObject {
 
     /// Quitting: turn everything off before the process ends.
     func shutdown() {
-        if isActive { recordSession(ended: poweringOff ? "the Mac shut down or restarted" : "Espresso quit") }
-        // Quitting Espresso yourself ends the session for good; a shutdown or restart keeps it for the next launch.
+        if isActive { recordSession(ended: poweringOff ? "the Mac shut down or restarted" : "Chocolate quit") }
+        // Quitting Chocolate yourself ends the session for good; a shutdown or restart keeps it for the next launch.
         if !poweringOff { UserDefaults.standard.removeObject(forKey: Prefs.savedSession) }
         releaseAssertions()
         if lidActive || lidStarting || lidClosedWanted { helper.disableAndWait() }
@@ -244,7 +244,7 @@ final class AwakeController: ObservableObject {
             return
         }
         guard helper.isEnabled else {
-            notice = "Lid-closed mode needs Espresso's helper. Install it in Settings."
+            notice = "Lid-closed mode needs Chocolate's helper. Install it in Settings."
             return
         }
         lidStarting = true
@@ -310,7 +310,7 @@ final class AwakeController: ObservableObject {
         if let reason = PowerState.cutoffReason(deadline: nil, minimumBattery: batteryThreshold) {
             return stop(reason: reason)
         }
-        if Date().timeIntervalSince(lastRenew) >= EspressoIDs.renewSeconds {
+        if Date().timeIntervalSince(lastRenew) >= ChocolateIDs.renewSeconds {
             lastRenew = Date()
             helper.renew { [weak self] ok in
                 guard let self, !ok, self.lidActive else { return }
@@ -438,7 +438,7 @@ final class AwakeController: ObservableObject {
         for type in types {
             var id = IOPMAssertionID(0)
             let result = IOPMAssertionCreateWithName(type as CFString, IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                                                     "Espresso keeps the Mac awake" as CFString, &id)
+                                                     "Chocolate keeps the Mac awake" as CFString, &id)
             if result == kIOReturnSuccess {
                 assertions.append(id)
             } else {

@@ -1,18 +1,18 @@
 import Foundation
 import os
 
-// EspressoHelper: a launchd daemon (root) that the Espresso app registers with SMAppService.daemon.
+// ChocolateHelper: a launchd daemon (root) that the Chocolate app registers with SMAppService.daemon.
 // It does one thing: set and clear the system "sleep disabled" power setting (`pmset -a disablesleep`),
 // which keeps a Mac awake with its lid closed. It never leaves the setting on by itself: it clears it when
 // the deadline passes, the battery runs low while unplugged, the Mac gets too hot, the app stops renewing its
 // lease, the app's connection closes (quit or crash), or the helper stops. At start it clears a setting left
 // behind (a crash, a power loss) unless the app asserts it again within a grace period.
 
-let log = Logger(subsystem: EspressoIDs.helper, category: "helper")
+let log = Logger(subsystem: ChocolateIDs.helper, category: "helper")
 
-final class Helper: NSObject, NSXPCListenerDelegate, EspressoHelperProtocol {
-    private let queue = DispatchQueue(label: "local.espresso.helper.state")
-    private let requirement = CodeSigning.requirement(forPeer: EspressoIDs.app)
+final class Helper: NSObject, NSXPCListenerDelegate, ChocolateHelperProtocol {
+    private let queue = DispatchQueue(label: "local.chocolate.helper.state")
+    private let requirement = CodeSigning.requirement(forPeer: ChocolateIDs.app)
 
     // State, only touched on `queue`.
     private var active = false
@@ -24,7 +24,7 @@ final class Helper: NSObject, NSXPCListenerDelegate, EspressoHelperProtocol {
     /// True while the setting may still be on because of us (also after a failed clear, so it is retried).
     private var mayBeSet = false
     private var watchdog: DispatchSourceTimer?
-    /// The helper binary as it was on disk at start. Reinstalling Espresso replaces it; the running copy then no
+    /// The helper binary as it was on disk at start. Reinstalling Chocolate replaces it; the running copy then no
     /// longer matches its file, and the app can no longer verify it. So the helper restarts itself.
     private let binaryAtStart = Helper.binaryStamp()
 
@@ -67,7 +67,7 @@ final class Helper: NSObject, NSXPCListenerDelegate, EspressoHelperProtocol {
         }
         // XPC checks the caller's code signature on every message and drops the connection if it does not match.
         connection.setCodeSigningRequirement(requirement)
-        connection.exportedInterface = NSXPCInterface(with: EspressoHelperProtocol.self)
+        connection.exportedInterface = NSXPCInterface(with: ChocolateHelperProtocol.self)
         connection.exportedObject = self
         let id = ObjectIdentifier(connection)
         connection.invalidationHandler = { [weak self] in self?.connectionEnded(id) }
@@ -79,11 +79,11 @@ final class Helper: NSObject, NSXPCListenerDelegate, EspressoHelperProtocol {
 
     private func connectionEnded(_ id: ObjectIdentifier) {
         queue.async { [self] in
-            if active && owner == id { clear(reason: "Espresso quit or stopped responding", automatic: true) }
+            if active && owner == id { clear(reason: "Chocolate quit or stopped responding", automatic: true) }
         }
     }
 
-    // MARK: EspressoHelperProtocol
+    // MARK: ChocolateHelperProtocol
 
     func helperVersion(reply: @escaping (String) -> Void) {
         reply(Self.version)
@@ -104,7 +104,7 @@ final class Helper: NSObject, NSXPCListenerDelegate, EspressoHelperProtocol {
             owner = caller
             self.deadline = end
             self.minimumBattery = threshold
-            leaseExpiry = Date().addingTimeInterval(EspressoIDs.leaseSeconds)
+            leaseExpiry = Date().addingTimeInterval(ChocolateIDs.leaseSeconds)
             lastCutoff = nil
             log.notice("lid-closed mode on, until \(end?.description ?? "turned off", privacy: .public), battery floor \(threshold)%")
             reply(true, nil)
@@ -115,7 +115,7 @@ final class Helper: NSObject, NSXPCListenerDelegate, EspressoHelperProtocol {
         let caller = NSXPCConnection.current().map(ObjectIdentifier.init)
         queue.async { [self] in
             guard active, caller == owner else { return reply(false) }
-            leaseExpiry = Date().addingTimeInterval(EspressoIDs.leaseSeconds)
+            leaseExpiry = Date().addingTimeInterval(ChocolateIDs.leaseSeconds)
             reply(true)
         }
     }
@@ -148,7 +148,7 @@ final class Helper: NSObject, NSXPCListenerDelegate, EspressoHelperProtocol {
 
     private func check() {
         if let start = binaryAtStart, Helper.binaryStamp() != start {
-            log.notice("the helper binary changed on disk (Espresso was updated): restarting")
+            log.notice("the helper binary changed on disk (Chocolate was updated): restarting")
             if active || mayBeSet { clear(reason: nil, automatic: false) }
             exit(0)  // launchd (KeepAlive) starts the new binary; the app asserts lid-closed mode again
         }
@@ -156,14 +156,14 @@ final class Helper: NSObject, NSXPCListenerDelegate, EspressoHelperProtocol {
             if let reason = PowerState.cutoffReason(deadline: deadline, minimumBattery: minimumBattery) {
                 clear(reason: reason, automatic: true)
             } else if Date() > leaseExpiry {
-                clear(reason: "Espresso stopped responding", automatic: true)
+                clear(reason: "Chocolate stopped responding", automatic: true)
             } else if PowerState.sleepDisabled() == false {
                 // Someone turned sleep back on (for example `sudo pmset -a disablesleep 0`). Respect that.
-                log.notice("sleep was turned back on outside Espresso")
+                log.notice("sleep was turned back on outside Chocolate")
                 active = false
                 owner = nil
                 mayBeSet = false
-                lastCutoff = "sleep was turned back on outside Espresso"
+                lastCutoff = "sleep was turned back on outside Chocolate"
             }
         } else if mayBeSet {
             clear(reason: nil, automatic: false)  // an earlier clear failed: try again
@@ -202,7 +202,7 @@ final class Helper: NSObject, NSXPCListenerDelegate, EspressoHelperProtocol {
 }
 
 let helper = Helper()
-let listener = NSXPCListener(machServiceName: EspressoIDs.machService)
+let listener = NSXPCListener(machServiceName: ChocolateIDs.machService)
 listener.delegate = helper
 listener.resume()
 helper.start()
