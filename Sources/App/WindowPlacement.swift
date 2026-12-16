@@ -24,3 +24,12 @@ enum WindowPlacement {
         window.setFrameOrigin(NSPoint(x: max(area.minX, x), y: y))
     }
 }
+
+extension NSWindow {
+    /// For `windowWillClose`, when the window is built anew the next time. SwiftUI keeps running a closed window's
+    /// `.task` loops and timers (the checks in Settings and setup) for as long as its content exists, also after the
+    /// app lets go of the window. Waits until the close is done: the button that closed it is part of that content.
+    func discardContentAfterClose() {
+        DispatchQueue.main.async { self.contentViewController = nil }
+    }
+}

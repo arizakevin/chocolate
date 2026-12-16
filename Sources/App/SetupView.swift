@@ -500,6 +500,7 @@ final class SetupWindowController: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        window?.discardContentAfterClose()
         window = nil
         NSApp.setActivationPolicy(.accessory)
     }
