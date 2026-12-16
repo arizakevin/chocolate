@@ -107,10 +107,28 @@ final class StatusItemController: NSObject {
         menu.addItem(networkMenu())
         menu.addItem(.separator())
 
+        let readiness = awake.helper.readiness
         let lid = action("Keep Awake with Lid Closed") { [awake] in awake.setLidClosedWanted(!awake.lidClosedWanted) }
-        lid.state = awake.lidClosedWanted ? .on : .off
+        lid.state = awake.lidClosedWanted && readiness == .ready ? .on : .off
+        lid.isEnabled = readiness == .ready
         lid.toolTip = "Also stay awake with the lid closed, even with no display attached. Needs Chocolate's helper."
         menu.addItem(lid)
+        // Not ready: a smaller item under it says what to do.
+        let fix: (String, () -> Void)? = switch readiness {
+        case .ready: nil
+        case .notResponding: ("Repair Lid-Closed Mode…", { [awake] in awake.showSettings?(); awake.repairHelper() })
+        case .needsApproval: ("Allow Lid-Closed Mode…", { [awake] in awake.helper.openLoginItems(); awake.showSettings?() })
+        case .notInstalled: ("Set Up Lid-Closed Mode…", { [awake] in awake.showSettings?() })
+        }
+        if let (title, handler) = fix {
+            let item = action(title, handler)
+            item.indentationLevel = 1
+            item.attributedTitle = NSAttributedString(string: title, attributes: [
+                .font: NSFont.menuFont(ofSize: NSFont.smallSystemFontSize)])
+            menu.addItem(item)
+        }
+        // Keep the next menu accurate: check in the background whether an installed helper still answers.
+        if awake.helper.isEnabled { awake.helper.checkResponding() }
         menu.addItem(.separator())
 
         menu.addItem(action("Settings…", key: ",") { [awake] in awake.openSettings?() })

@@ -14,7 +14,81 @@ final class HelperClient: ObservableObject {
     private var versionChecked = false
     private var refreshes = 0
 
+    /// Whether the installed helper answered the last check: nil until checked (or when not installed).
+    /// macOS can report the helper as installed while launchd cannot start it, for example after Chocolate was
+    /// replaced on disk, so "installed" alone does not mean lid-closed mode can work.
+    @Published private(set) var responding: Bool?
+    private var checkGeneration = 0
+    private var checking = false
+    private var lastCheck = Date.distantPast
+
     var isEnabled: Bool { status == .enabled }
+
+    enum Readiness { case notInstalled, needsApproval, notResponding, ready }
+
+    /// What lid-closed mode can do now. An installed helper that hasn't been checked yet counts as ready: starting
+    /// lid-closed mode checks it anyway.
+    var readiness: Readiness {
+        switch status {
+        case .enabled: return responding == false ? .notResponding : .ready
+        case .requiresApproval: return .needsApproval
+        default: return .notInstalled
+        }
+    }
+
+    /// Asks the helper for its version and waits up to `timeout` seconds. Sets `responding`. A check already
+    /// running, or one in the last 10 seconds, is reused unless `force`.
+    func checkResponding(timeout: Double = 3, force: Bool = false, completion: ((Bool) -> Void)? = nil) {
+        refresh()
+        guard status == .enabled else {
+            responding = nil
+            completion?(false)
+            return
+        }
+        if !force, checking || Date().timeIntervalSince(lastCheck) < 10 {
+            completion?(responding ?? true)
+            return
+        }
+        checking = true
+        checkGeneration += 1
+        let generation = checkGeneration
+        var answered = false
+        let finish: (Bool) -> Void = { [weak self] ok in
+            guard let self, !answered, generation == self.checkGeneration else { return }
+            answered = true
+            self.checking = false
+            self.lastCheck = Date()
+            if !ok { self.dropConnection() }  // a connection to a helper that never started stays stuck
+            if self.responding != ok {
+                self.responding = ok
+                Log.helper.notice("helper \(ok ? "responds" : "does not respond", privacy: .public)")
+            }
+            completion?(ok)
+        }
+        call({ finish(false) }) { helper in
+            helper.helperVersion { _ in Task { @MainActor in finish(true) } }
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(timeout))
+            finish(false)
+        }
+    }
+
+    /// Removes the helper and installs it again, which points launchd at the current copy of Chocolate.
+    /// macOS may ask for approval again in System Settings.
+    func repair(completion: @escaping () -> Void) {
+        Log.helper.notice("repairing the helper")
+        uninstall { [weak self] in
+            guard let self else { return completion() }
+            self.install()
+            guard self.status == .enabled else { return completion() }
+            // launchd needs a moment to start the new registration.
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1))
+                self.checkResponding(timeout: 5, force: true) { _ in completion() }
+            }
+        }
+    }
 
     var statusName: String {
         switch status {
@@ -61,16 +135,28 @@ final class HelperClient: ObservableObject {
     }
 
     func uninstall(completion: @escaping () -> Void) {
-        disable { [weak self] _ in
+        // Ask the helper to turn sleep back on first, but don't wait for it forever: a helper launchd can't start
+        // (for example after Chocolate was replaced on disk) never answers, and removing it is the way out.
+        var started = false
+        let removeOnce: (Bool) -> Void = { [weak self] _ in
+            guard !started else { return }
+            started = true
             self?.dropConnection()
             self?.service.unregister { error in
                 Task { @MainActor in
                     if let error { self?.lastError = error.localizedDescription }
                     Log.helper.notice("unregistered the helper: \(error?.localizedDescription ?? "ok", privacy: .public)")
+                    self?.responding = nil
                     self?.refresh()
                     completion()
                 }
             }
+        }
+        disable { ok in removeOnce(ok) }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(3))
+            if !started { Log.helper.notice("the helper did not answer: removing it anyway") }
+            removeOnce(false)
         }
     }
 
@@ -85,7 +171,10 @@ final class HelperClient: ObservableObject {
             self?.call({ completion(false, "the helper is not reachable") }) { helper in
                 helper.enableLidClosedMode(deadline: deadline?.timeIntervalSince1970 ?? 0,
                                            minimumBattery: minimumBattery) { ok, reason in
-                    Task { @MainActor in completion(ok, reason) }
+                    Task { @MainActor in
+                        self?.responding = true  // it answered
+                        completion(ok, reason)
+                    }
                 }
             }
         }

@@ -58,6 +58,7 @@ final class SettingsStatus: ObservableObject {
             set(\.notificationsBlocked, notifications == .denied)
         case .lidClosed:
             await helper.refreshInBackground()
+            if helper.isEnabled { helper.checkResponding() }
         case .automatic:
             // Only the chosen apps: going through every running app costs far more.
             let chosen = UserDefaults.standard.stringArray(forKey: Prefs.autoApps) ?? []
@@ -264,7 +265,7 @@ struct SettingsView: View {
             if let error = helper.lastError { Text(error).font(.caption).foregroundStyle(.orange) }
             Toggle("Keep awake with lid closed", isOn: Binding(
                 get: { awake.lidClosedWanted }, set: { awake.setLidClosedWanted($0) }))
-                .disabled(!helper.isEnabled)
+                .disabled(helper.readiness != .ready)
         }
 
         Section("Safety") {
@@ -284,10 +285,20 @@ struct SettingsView: View {
     @ViewBuilder private var helperButtons: some View {
         switch helper.status {
         case .enabled:
-            Button("Remove Helper") {
-                working = true
-                helper.uninstall { working = false }
-            }.disabled(working)
+            HStack {
+                if helper.responding == false {
+                    Button("Repair") {
+                        working = true
+                        awake.repairHelper { working = false }
+                    }.disabled(working)
+                    Text("Removes the helper and installs it again. macOS may ask you to allow it again.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Button("Remove Helper") {
+                    working = true
+                    helper.uninstall { working = false }
+                }.disabled(working)
+            }
         case .requiresApproval:
             HStack {
                 Button("Open Login Items") { helper.openLoginItems() }
@@ -300,7 +311,7 @@ struct SettingsView: View {
 
     private var helperText: String {
         switch helper.status {
-        case .enabled: return "Installed and allowed"
+        case .enabled: return helper.responding == false ? "Installed, but not responding" : "Installed and allowed"
         case .requiresApproval: return "Waiting for your approval in System Settings"
         case .notFound: return "Not found. Install Chocolate in Applications."
         default: return "Not installed"
@@ -308,11 +319,13 @@ struct SettingsView: View {
     }
 
     private var helperSymbol: String {
-        helper.status == .enabled ? "checkmark.circle.fill" : (helper.status == .requiresApproval ? "clock" : "circle")
+        helper.readiness == .notResponding ? "exclamationmark.triangle.fill"
+            : helper.status == .enabled ? "checkmark.circle.fill" : (helper.status == .requiresApproval ? "clock" : "circle")
     }
 
     private var helperColor: Color {
-        helper.status == .enabled ? .green : (helper.status == .requiresApproval ? .orange : .secondary)
+        helper.readiness == .notResponding ? .orange
+            : helper.status == .enabled ? .green : (helper.status == .requiresApproval ? .orange : .secondary)
     }
 
     // MARK: Automatic

@@ -201,9 +201,15 @@ final class AwakeController: ObservableObject {
     }
 
     func setLidClosedWanted(_ wanted: Bool) {
-        if wanted && !helper.isEnabled {
+        if wanted && helper.readiness != .ready {
             helper.refresh()
-            if !helper.isEnabled {
+            switch helper.readiness {
+            case .ready: break
+            case .notResponding:
+                notice = Self.notRespondingNotice
+                showSettings?()
+                return
+            default:
                 notice = "Lid-closed mode needs Chocolate's helper. Install it in Settings."
                 showSettings?()
                 return
@@ -254,7 +260,22 @@ final class AwakeController: ObservableObject {
             notice = "Lid-closed mode needs Chocolate's helper. Install it in Settings."
             return
         }
+        guard helper.readiness != .notResponding else {
+            notice = Self.notRespondingNotice
+            return
+        }
         lidStarting = true
+        // A helper that launchd can't start never answers: don't stay on "starting" forever.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(6))
+            guard let self, self.lidStarting else { return }
+            self.helper.checkResponding(force: true) { ok in
+                guard !ok, self.lidStarting else { return }
+                self.lidStarting = false
+                self.notice = Self.notRespondingNotice
+                Log.app.notice("lid-closed mode did not start: the helper does not respond")
+            }
+        }
         helper.enable(deadline: endsAt, minimumBattery: batteryThreshold) { [weak self] ok, reason in
             guard let self else { return }
             self.lidStarting = false
@@ -266,12 +287,28 @@ final class AwakeController: ObservableObject {
             self.lidActive = ok
             if ok { self.sessionUsedLid = true }
             self.lastRenew = Date()
-            if !ok {
+            if !ok, self.helper.responding == false {
+                self.notice = Self.notRespondingNotice
+            } else if !ok {
                 self.notice = "Lid-closed mode did not start: \(reason ?? "unknown reason")."
                 Log.app.notice("lid-closed mode did not start: \(reason ?? "", privacy: .public)")
             } else {
                 Log.app.notice("lid-closed mode on")
             }
+        }
+    }
+
+    static let notRespondingNotice = "Chocolate's helper isn't responding. Repair it in Settings › Lid Closed."
+
+    /// Removes and reinstalls the helper, then starts lid-closed mode again if it is wanted.
+    func repairHelper(completion: (() -> Void)? = nil) {
+        helper.repair { [weak self] in
+            guard let self else { return }
+            if self.helper.readiness == .ready {
+                self.notice = nil
+                if self.isActive { self.applyLidMode() }
+            }
+            completion?()
         }
     }
 
@@ -309,7 +346,14 @@ final class AwakeController: ObservableObject {
             // Wanted but not running (the helper was unreachable or restarting): try again every 30 seconds.
             if lidWantedNow, !lidStarting, helper.isEnabled, Date().timeIntervalSince(lastRetry) >= 30 {
                 lastRetry = Date()
-                applyLidMode()
+                if helper.readiness == .notResponding {
+                    // Check again; it may have come back (or been repaired).
+                    helper.checkResponding(force: true) { [weak self] ok in
+                        if ok { self?.notice = nil; self?.applyLidMode() }
+                    }
+                } else {
+                    applyLidMode()
+                }
             }
             return
         }
