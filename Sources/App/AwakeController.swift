@@ -248,6 +248,8 @@ final class AwakeController: ObservableObject {
             if lidActive || lidStarting { disableLid() }
             return
         }
+        // It may have been allowed in System Settings since the last check.
+        if !helper.isEnabled { helper.refresh() }
         guard helper.isEnabled else {
             notice = "Lid-closed mode needs Chocolate's helper. Install it in Settings."
             return

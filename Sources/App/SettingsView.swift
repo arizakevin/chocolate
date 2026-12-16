@@ -3,6 +3,81 @@ import Combine
 import ServiceManagement
 import UserNotifications
 
+/// What Settings shows about the system. Only the tab on screen is checked, every 2 seconds, and nothing once the
+/// window closes. The window controller says which tab that is: the views of a closed window or a hidden tab stay
+/// alive, so a timer in each view would go on for good.
+@MainActor
+final class SettingsStatus: ObservableObject {
+    @Published private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @Published private(set) var sleepDisabled = PowerState.systemSleepDisabled
+    @Published private(set) var notificationsBlocked = false
+    /// Bundle IDs of the apps chosen under Automatic that are open now.
+    @Published private(set) var openApps: Set<String> = []
+    @Published private(set) var hooks = ClaudeCodeHooks.state()
+
+    private let helper: HelperClient
+    private var checking: Task<Void, Never>?
+
+    /// The tab on screen, or nil while the window is closed.
+    var visibleTab: SettingsTab? {
+        didSet { if visibleTab != oldValue { restart() } }
+    }
+
+    init(helper: HelperClient) {
+        self.helper = helper
+    }
+
+    /// Right after the login item was turned on or off here: show the result at once.
+    func loginItemChanged() {
+        set(\.launchAtLogin, SMAppService.mainApp.status == .enabled)
+        restart()
+    }
+
+    /// Checks again now, and drops an answer that is still on its way.
+    func restart() {
+        checking?.cancel()
+        checking = nil
+        guard let tab = visibleTab else { return }
+        checking = Task { [weak self] in
+            while !Task.isCancelled {
+                await self?.check(tab)
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+
+    /// Reads only what `tab` shows. The slow reads (other processes answer them) stay off the main thread.
+    private func check(_ tab: SettingsTab) async {
+        switch tab {
+        case .general:
+            set(\.sleepDisabled, PowerState.systemSleepDisabled)
+            let login = await Task.detached { SMAppService.mainApp.status == .enabled }.value
+            let notifications = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+            guard !Task.isCancelled else { return }
+            set(\.launchAtLogin, login)
+            set(\.notificationsBlocked, notifications == .denied)
+        case .lidClosed:
+            await helper.refreshInBackground()
+        case .automatic:
+            // Only the chosen apps: going through every running app costs far more.
+            let chosen = UserDefaults.standard.stringArray(forKey: Prefs.autoApps) ?? []
+            set(\.openApps, Set(chosen.filter { id in
+                NSRunningApplication.runningApplications(withBundleIdentifier: id).contains { !$0.isTerminated }
+            }))
+            let found = await Task.detached { ClaudeCodeHooks.state() }.value
+            guard !Task.isCancelled else { return }
+            set(\.hooks, found)
+        case .history, .about:
+            break
+        }
+    }
+
+    /// Publishes real changes only, so an unchanged check redraws nothing.
+    private func set<Value: Equatable>(_ property: ReferenceWritableKeyPath<SettingsStatus, Value>, _ value: Value) {
+        if self[keyPath: property] != value { self[keyPath: property] = value }
+    }
+}
+
 enum SettingsTab: Int, CaseIterable {
     case general, lidClosed, automatic, history, about
 
@@ -33,6 +108,7 @@ struct SettingsView: View {
     let openSetup: () -> Void
     @ObservedObject var awake: AwakeController
     @ObservedObject var helper: HelperClient
+    @ObservedObject var status: SettingsStatus
     @ObservedObject var history = SessionHistory.shared
     @AppStorage(Prefs.autoAgents) private var autoAgents = true
     @AppStorage(Prefs.autoOnPower) private var autoOnPower = false
@@ -45,16 +121,9 @@ struct SettingsView: View {
     @AppStorage(Prefs.lockOnLidClose) private var lockOnLidClose = true
     @AppStorage(Prefs.notifyOnStop) private var notifyOnStop = true
     @AppStorage(Prefs.showTimeLeft) private var showTimeLeft = true
-    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
-    @State private var sleepDisabled: Bool?
     @State private var working = false
-    @State private var notificationsBlocked = false
-    /// Bundle IDs of the apps open now, refreshed with the rest every 2 seconds.
-    @State private var openApps: Set<String> = []
-    @State private var hooks = ClaudeCodeHooks.State.noClaudeCode
     @State private var copiedHooks = false
-    private let poll = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     var body: some View {
         Form {
@@ -67,8 +136,6 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .onAppear(perform: refresh)
-        .onReceive(poll) { _ in refresh() }
     }
 
     // MARK: General
@@ -78,19 +145,19 @@ struct SettingsView: View {
             Text(awake.statusLine)
             if let notice = awake.notice { Text(notice).foregroundStyle(.secondary) }
             LabeledContent("System sleep") {
-                Text(sleepDisabled == true ? "Turned off (lid-closed mode)" : "Allowed")
-                    .foregroundStyle(sleepDisabled == true ? .orange : .secondary)
+                Text(status.sleepDisabled ? "Turned off (lid-closed mode)" : "Allowed")
+                    .foregroundStyle(status.sleepDisabled ? .orange : .secondary)
             }
         }
 
         Section {
-            Toggle("Launch at login", isOn: Binding(get: { launchAtLogin }, set: setLaunchAtLogin))
+            Toggle("Launch at login", isOn: Binding(get: { status.launchAtLogin }, set: setLaunchAtLogin))
             if let loginError { Text(loginError).font(.caption).foregroundStyle(.orange) }
             Toggle("Resume after a restart", isOn: $resumeAfterRestart)
-            Text(launchAtLogin
+            Text(status.launchAtLogin
                  ? "A session running when the Mac shuts down or restarts starts again when you log in. A timer that ran out, or a session waiting for a process, is not resumed. Quitting Chocolate yourself ends it for good."
                  : "Needs “Launch at login” on, so Chocolate is running after the restart.")
-                .font(.caption).foregroundStyle(launchAtLogin ? Color.secondary : Color.orange)
+                .font(.caption).foregroundStyle(status.launchAtLogin ? Color.secondary : Color.orange)
             Button("Run Setup Again…", action: openSetup)
         }
 
@@ -101,7 +168,7 @@ struct SettingsView: View {
             Toggle("Show the time left in the menu bar", isOn: $showTimeLeft)
             Toggle("Notify me when Chocolate turns off by itself", isOn: $notifyOnStop)
                 .onChange(of: notifyOnStop) { if notifyOnStop { Notifier.shared.requestPermissionIfNeeded() } }
-            if notifyOnStop && notificationsBlocked {
+            if notifyOnStop && status.notificationsBlocked {
                 HStack {
                     Text("Notifications are turned off for Chocolate in System Settings.")
                         .font(.caption).foregroundStyle(.orange)
@@ -262,7 +329,7 @@ struct SettingsView: View {
             Text("From a prompt until Claude Code finishes its turn, not while it waits for you.")
                 .font(.caption).foregroundStyle(.secondary)
             if autoAgents {
-                switch hooks {
+                switch status.hooks {
                 case .installed:
                     LabeledContent("Hooks") {
                         Label("Found in ~/.claude/settings.json", systemImage: "checkmark.circle.fill")
@@ -350,19 +417,7 @@ struct SettingsView: View {
         if alert.runModal() == .alertFirstButtonReturn { history.clear() }
     }
 
-    // MARK: State
-
-    private func refresh() {
-        helper.refresh()
-        launchAtLogin = SMAppService.mainApp.status == .enabled
-        sleepDisabled = PowerState.sleepDisabled()
-        openApps = Set(NSWorkspace.shared.runningApplications.compactMap { $0.isTerminated ? nil : $0.bundleIdentifier })
-        hooks = ClaudeCodeHooks.state()
-        UNUserNotificationCenter.current().getNotificationSettings { settings in
-            let blocked = settings.authorizationStatus == .denied
-            DispatchQueue.main.async { notificationsBlocked = blocked }
-        }
-    }
+    // MARK: Actions
 
     private func appIcon(_ bundleID: String) -> NSImage {
         let icon: NSImage
@@ -376,7 +431,7 @@ struct SettingsView: View {
     }
 
     private func appState(_ bundleID: String) -> (text: String, color: Color) {
-        guard openApps.contains(bundleID) else { return ("Not open", .secondary) }
+        guard status.openApps.contains(bundleID) else { return ("Not open", .secondary) }
         if awake.automaticReason != nil { return ("Open: keeping the Mac awake", .green) }
         if awake.isActive { return ("Open: takes over when the current session ends", .secondary) }
         if awake.autoSuppressed { return ("Open, paused: you turned Chocolate off. Resumes after it quits and opens again.", .orange) }
@@ -398,6 +453,7 @@ struct SettingsView: View {
     private func setAutoApps(_ ids: [String]) {
         autoApps = ids
         UserDefaults.standard.set(ids, forKey: Prefs.autoApps)
+        status.restart()
         awake.automaticSettingsChanged()
     }
 
@@ -408,8 +464,18 @@ struct SettingsView: View {
         } catch {
             loginError = error.localizedDescription
         }
-        launchAtLogin = SMAppService.mainApp.status == .enabled
+        status.loginItemChanged()
         if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+    }
+}
+
+/// Reports which tab is selected.
+private final class SettingsTabViewController: NSTabViewController {
+    var onSelect: (() -> Void)?
+
+    override func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
+        super.tabView(tabView, didSelect: tabViewItem)
+        onSelect?()
     }
 }
 
@@ -417,8 +483,9 @@ struct SettingsView: View {
 final class SettingsWindowController: NSObject, NSWindowDelegate {
     private static let contentSize = NSSize(width: 520, height: 560)
     private var window: NSWindow?
-    private var tabs: NSTabViewController?
+    private var tabs: SettingsTabViewController?
     private let awake: AwakeController
+    private lazy var status = SettingsStatus(helper: awake.helper)
     var openSetup: () -> Void = {}
 
     init(awake: AwakeController) {
@@ -429,17 +496,26 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         window?.close()
     }
 
+    func windowWillClose(_ notification: Notification) {
+        status.visibleTab = nil
+    }
+
+    private func updateVisibleTab() {
+        guard let tabs, window?.isVisible == true else { return }
+        status.visibleTab = SettingsTab(rawValue: tabs.selectedTabViewItemIndex)
+    }
+
     /// Opens Settings, on `tab` if given.
     func show(tab: SettingsTab? = nil) {
         if window == nil {
             // Toolbar tabs, like Sitekeep's Settings: each tab a short form instead of one long scrolling page.
-            let tabs = NSTabViewController()
+            let tabs = SettingsTabViewController()
             tabs.tabStyle = .toolbar
             // No crossfade: during it AppKit can leave a blurred toolbar-high band over the incoming tab's first rows.
             tabs.transitionOptions = [.allowUserInteraction]
             for tab in SettingsTab.allCases {
                 let view = SettingsView(tab: tab, openSetup: { [weak self] in self?.openSetup() },
-                                        awake: awake, helper: awake.helper)
+                                        awake: awake, helper: awake.helper, status: status)
                 let hosting = NSHostingController(rootView: view)
                 hosting.sizingOptions = []
                 hosting.preferredContentSize = Self.contentSize
@@ -449,6 +525,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
                 item.image = NSImage(systemSymbolName: tab.symbol, accessibilityDescription: tab.title)
                 tabs.addTabViewItem(item)
             }
+            tabs.onSelect = { [weak self] in self?.updateVisibleTab() }
             self.tabs = tabs
             let window = NSWindow(contentViewController: tabs)
             window.title = "Chocolate Settings"
@@ -465,6 +542,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             NSApp.activate(ignoringOtherApps: true)
             window.makeKeyAndOrderFront(nil)
         }
+        updateVisibleTab()
         Log.app.notice("settings shown")
     }
 }

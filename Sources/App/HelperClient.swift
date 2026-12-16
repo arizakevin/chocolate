@@ -12,6 +12,7 @@ final class HelperClient: ObservableObject {
 
     private var connection: NSXPCConnection?
     private var versionChecked = false
+    private var refreshes = 0
 
     var isEnabled: Bool { status == .enabled }
 
@@ -26,7 +27,18 @@ final class HelperClient: ObservableObject {
     }
 
     func refresh() {
+        refreshes += 1
         let new = service.status
+        if new != status { status = new }
+    }
+
+    /// Like `refresh()`, for checking again and again: macOS takes a moment to answer, so wait off the main thread.
+    func refreshInBackground() async {
+        let before = refreshes
+        let service = service
+        let new = await Task.detached { service.status }.value
+        // A refresh in the meantime (install, remove) knows better.
+        guard before == refreshes, !Task.isCancelled else { return }
         if new != status { status = new }
     }
 

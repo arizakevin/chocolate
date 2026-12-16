@@ -116,6 +116,17 @@ enum PowerState {
         return (value as? Bool) ?? false
     }
 
+    /// The "SleepDisabled" setting from the kernel's power root, where `pmset -g` gets it. Starts no process, so it is
+    /// cheap enough to check again and again.
+    static var systemSleepDisabled: Bool {
+        let root = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
+        guard root != 0 else { return false }
+        defer { IOObjectRelease(root) }
+        let value = IORegistryEntryCreateCFProperty(root, "SleepDisabled" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue()
+        return (value as? Bool) ?? false
+    }
+
     /// The system "SleepDisabled" setting, as `pmset -g` shows it. Nil if pmset could not run.
     static func sleepDisabled() -> Bool? {
         guard let output = run("/usr/bin/pmset", ["-g"]).output else { return nil }
